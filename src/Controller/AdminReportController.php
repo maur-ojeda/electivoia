@@ -8,6 +8,7 @@ use App\Entity\InterestProfile;
 use App\Entity\User;
 use App\Repository\InterestProfileRepository;
 use App\Service\GeminiInsightsService;
+use App\Service\LowEnrollmentAlertService;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -26,6 +27,7 @@ class AdminReportController extends AbstractController
         private EntityManagerInterface $em,
         private GeminiInsightsService $insightsService,
         private TenantContext $tenantContext,
+        private LowEnrollmentAlertService $lowEnrollmentAlertService,
     ) {
     }
 
@@ -282,30 +284,45 @@ class AdminReportController extends AbstractController
     #[Route('/low-enrollment', name: 'low_enrollment')]
     public function lowEnrollment(): Response
     {
-        $threshold = 0.30;
         $courses = $this->activeCourseQb()->getQuery()->getResult();
+        $enrollmentCounts = $this->getEnrollmentCounts();
+        $now = new \DateTimeImmutable();
 
         $alerts = [];
         foreach ($courses as $course) {
-            $enrolled = $this->em->getRepository(Enrollment::class)->count(['course' => $course]);
+            $enrolled = $enrollmentCounts[$course->getId()] ?? 0;
             $capacity = $course->getMaxCapacity();
-            $pct = $capacity > 0 ? $enrolled / $capacity : 0;
+            $evaluation = $this->lowEnrollmentAlertService->evaluate(
+                $enrolled,
+                $capacity,
+                $course->getEnrollmentDeadline(),
+                $now,
+            );
 
-            if ($pct < $threshold) {
-                $alerts[] = [
-                    'course' => $course,
-                    'enrolled' => $enrolled,
-                    'capacity' => $capacity,
-                    'pct' => round($pct * 100),
-                ];
+            if (!$evaluation['below_threshold']) {
+                continue;
             }
+
+            $alerts[] = [
+                'course' => $course,
+                'enrolled' => $enrolled,
+                'capacity' => $capacity,
+                'pct' => $evaluation['pct'],
+                'days_to_deadline' => $evaluation['days_to_deadline'],
+                'alerting' => $evaluation['alerting'],
+            ];
         }
 
-        usort($alerts, fn ($a, $b) => $a['pct'] <=> $b['pct']);
+        // Actionable first (closing within a week), then the emptiest courses.
+        usort($alerts, static function (array $a, array $b): int {
+            return [$b['alerting'], $a['pct']] <=> [$a['alerting'], $b['pct']];
+        });
 
         return $this->render('admin_report/low_enrollment.html.twig', [
             'alerts' => $alerts,
-            'threshold' => (int) ($threshold * 100),
+            'urgent_count' => count(array_filter($alerts, static fn (array $alert): bool => $alert['alerting'])),
+            'threshold' => (int) (LowEnrollmentAlertService::THRESHOLD * 100),
+            'window_days' => LowEnrollmentAlertService::WINDOW_DAYS,
         ]);
     }
 
