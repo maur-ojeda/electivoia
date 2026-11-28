@@ -22,7 +22,7 @@
 		<svg class="shrink-0 w-4 h-4 me-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 			<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-2.693-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/>
 		</svg>
-		{{ alerts|length }} curso(s) requieren atención.
+		{{ alerts|length }} curso(s) requieren atención{% if urgent_count > 0 %} — {{ urgent_count }} cierran inscripción en {{ window_days }} días o menos{% endif %}.
 	</div>
 
 	<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-x-auto mb-6">
@@ -54,9 +54,17 @@
 						</td>
 						<td class="px-4 py-3">
 							<span class="bg-yellow-100 text-yellow-700 text-xs font-medium px-2 py-0.5 rounded dark:bg-yellow-900 dark:text-yellow-300">{{ alert.pct }}%</span>
+							{% if alert.alerting %}
+								<span class="bg-red-100 text-red-700 text-xs font-medium px-2 py-0.5 rounded dark:bg-red-900 dark:text-red-300 ml-1">Urgente</span>
+							{% endif %}
 						</td>
 						<td class="px-4 py-3 text-xs">
 							{{ alert.course.enrollmentDeadline ? alert.course.enrollmentDeadline|date('d/m/Y') : 'Sin límite' }}
+							{% if alert.days_to_deadline is not null and alert.alerting %}
+								<span class="block text-red-600 dark:text-red-400">
+									{{ alert.days_to_deadline == 0 ? 'Cierra hoy' : 'Cierra en ' ~ alert.days_to_deadline ~ ' día(s)' }}
+								</span>
+							{% endif %}
 						</td>
 						<td class="px-4 py-3">
 							<a href="{{ path('admin_enrollments_bulk') }}"

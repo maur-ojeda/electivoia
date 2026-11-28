@@ -124,6 +124,48 @@ class AdminReportsTest extends WebTestCase
         $this->assertStringNotContainsString($full->getName(), $body, 'A course at 100% occupancy must not be reported.');
     }
 
+    public function testLowEnrollmentMarksCoursesClosingInsideTheWindowAsUrgent(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+
+        // The seed never sets enrollmentDeadline, so in a clean database only the
+        // course created here can be urgent: this keeps the assertion honest.
+        $urgent = $this->createCourse(
+            $school,
+            self::NAME_PREFIX.'Cierra Pronto',
+            null,
+            30,
+            new \DateTimeImmutable('+3 days'),
+        );
+        $farAway = $this->createCourse(
+            $school,
+            self::NAME_PREFIX.'Cierra Lejos',
+            null,
+            30,
+            new \DateTimeImmutable('+30 days'),
+        );
+
+        $this->client->loginUser($this->getAdminOf($school), 'main');
+        $this->client->request('GET', '/admin/reports/low-enrollment');
+
+        $this->assertResponseIsSuccessful();
+        $body = (string) $this->client->getResponse()->getContent();
+
+        $this->assertStringContainsString($urgent->getName(), $body);
+        $this->assertStringContainsString($farAway->getName(), $body, 'Both are low-enrollment courses, so both are listed.');
+
+        $this->assertSame(
+            1,
+            substr_count($body, 'Urgente'),
+            'Only the course closing within the window may be flagged as urgent.'
+        );
+        $this->assertStringContainsString(
+            'Cierra en 3 día(s)',
+            $body,
+            'The urgent row must show how many days are left, not just a badge.'
+        );
+    }
+
     public function testLowEnrollmentDoesNotLeakCoursesFromAnotherSchool(): void
     {
         $schoolA = $this->getSchool('liceo-ficticio-electivoia');
@@ -191,7 +233,7 @@ class AdminReportsTest extends WebTestCase
         return $user;
     }
 
-    private function createCourse(School $school, string $name, ?User $teacher, int $capacity = 30): Course
+    private function createCourse(School $school, string $name, ?User $teacher, int $capacity = 30, ?\DateTimeImmutable $deadline = null): Course
     {
         $category = $this->em->getRepository(CourseCategory::class)->findOneBy(['name' => 'Artes']);
         $this->assertNotNull($category, 'Seed category "Artes" not found — run app:usability:seed first.');
@@ -205,6 +247,7 @@ class AdminReportsTest extends WebTestCase
         $course->setTeacher($teacher ?? $this->getTeacherOf($school));
         $course->setCategory($category);
         $course->setTargetGrades(['4M']);
+        $course->setEnrollmentDeadline($deadline);
 
         $this->em->persist($course);
         $this->em->flush();
