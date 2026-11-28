@@ -24,9 +24,9 @@ Runner: `php bin/phpunit` (PHPUnit 12.4.1).
 | ID | Specs | Ruta | Estado | Evidencia |
 |----|-------|------|--------|-----------|
 | T1 | S1-S4, S7, S8 | inline | done | `LowEnrollmentAlertServiceTest` 8/8 (RED: clase inexistente) |
-| T2 | S5 | inline | done | `AdminReportsTest` 5/5; plantilla con badge "Urgente" |
+| T2 | S5 | inline | done | `AdminReportsTest` 6/6 (nuevo test de la marca "Urgente", verificado con dientes) |
 | T3 | S6 | inline | done | `AlertLowEnrollmentCommandTest` 3/3 (verificado con dientes) |
-| T4 | todas | inline | done | 178 tests / 678 assertions, PHPStan limpio, cs-fixer 0/135 |
+| T4 | todas | inline | done | 179 tests / 686 assertions, PHPStan limpio, cs-fixer 0/135 |
 
 ## Log
 
@@ -38,6 +38,8 @@ Runner: `php bin/phpunit` (PHPUnit 12.4.1).
 - **L6** — Decisión de implementación: el controlador pasó de una query por curso a `getEnrollmentCounts()` (una sola query agregada que ya existía en la clase).
 - **L7** — Error propio detectado y corregido: el primer borrador del test unitario usaba `3/10` (30%) en `testUnderThirtyPercentInsideTheWindowAlerts` esperando `below_threshold = true`, contradiciendo S1. Se cambió a `2/10` (20%).
 - **L8** — Verificación de dientes del test del comando: se neutralizó el filtro `--urgent-only` y el test falló (`A low course closing in 30 days is not urgent and must be filtered out.`), luego se restauró. Sin esto el test no probaba la opción nueva.
-- **L9** — Resultado: 178 tests / 678 assertions (antes 167/640), PHPStan `[OK] No errors`, php-cs-fixer 0/135, baseline sin cambios en 45 entradas, sin `@phpstan-ignore`.
+- **L9** — Verificación de dientes del test de la página: se quitó el badge "Urgente" de la plantilla y el test falló (`Only the course closing within the window may be flagged as urgent.`), luego se restauró.
+- **L10** — El seed nunca setea `enrollmentDeadline`, así que en una base limpia solo los cursos creados por el test pueden ser urgentes. Eso permite asertar `substr_count($body, 'Urgente') === 1` sin fragilidad.
+- **L11** — Resultado final: 179 tests / 686 assertions (antes 167/640), PHPStan `[OK] No errors`, php-cs-fixer 0/135, baseline sin cambios en 45 entradas, sin `@phpstan-ignore`.
 
 `Risk: item 3 (contrato que otros consumen: la salida del comando y la página del reporte) y item 6 (regla con fecha límite sin test previo). Ambos cubiertos: `--threshold` se conserva, el reporte mantiene su listado y hay tests unitarios + de integración.`
