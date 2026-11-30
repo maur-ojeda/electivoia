@@ -1,0 +1,22 @@
+sentry:
+    # The DSN is deliberately not configured here: the SDK reads it from the
+    # SENTRY_DSN environment variable and sends nothing when it is missing
+    # (vendor/sentry/sentry-symfony/src/DependencyInjection/Configuration.php,
+    # node "dsn"). Keeping the key out of the repository means dev and test
+    # never ship events, and a fresh clone still boots.
+    options:
+        # GlitchTip's own Symfony guide recommends a low rate; this deployment
+        # handles a single school, so 1% keeps tracing cheap without pretending
+        # it is an APM. Raise it only when someone actually reads the data.
+        traces_sample_rate: 0.01
+
+        # Mirrors the noise policy already declared for logs in monolog.yaml
+        # (excluded_http_codes: [404, 405]). One place decides what is noise,
+        # otherwise the dashboard fills with scanner traffic.
+        ignore_exceptions:
+            - Symfony\Component\HttpKernel\Exception\NotFoundHttpException
+            - Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException
+
+        # The application stores minors' data. Do not ship IP addresses,
+        # cookies or request bodies.
+        send_default_pii: false
