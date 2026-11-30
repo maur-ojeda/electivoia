@@ -31,8 +31,9 @@ alumnos menores de edad; no se envía IP, cookies ni cuerpo de request.
 
 | ID | Spec | Ruta | Estado | Commit |
 | -- | ---- | ---- | ------ | ------ |
-| T1 | S2, S3, S4, S5 | inline | pending | — |
-| T2 | S2 | inline | pending | — |
+| T1 | S2, S3, S4, S5 | inline | done | 94e8943 |
+| T2 | S2 | inline | done | 94e8943 |
+| T3 | S1 | fuera del repo | blocked | — |
 
 ## Log
 
@@ -44,3 +45,28 @@ L2 (2026-11-30): el recipe de `sentry/sentry-symfony` fue ignorado por composer
 
 L3 (2026-11-30): DSN verificado contra el store API con un POST manual →
 `HTTP 200 {"event_id": "aaaa..."}`. El proyecto acepta eventos antes de tocar código.
+
+L4 (2026-11-30): RED del test de wiring: 4 tests, 3 errores (`sentry.client.options`
+inexistente) + 1 falla (sin `ErrorListener`). GREEN tras registrar el bundle y
+escribir `config/packages/sentry.yaml`: 4 tests / 8 assertions.
+
+L5 (2026-11-30): verificación end-to-end con el cliente de la propia app:
+`SENTRY_DSN=... bin/console sentry:test` → evento `57470552a2074468b9d68e646162efca`.
+Consultado con la API de GlitchTip (org `agenciasur`, proyecto `electivoia`):
+aparece como `ELECTIVOIA-2`. Los dos eventos de sondeo quedaron en estado
+`resolved` (`PUT /api/0/issues/{id}/`; el path anidado por proyecto devuelve 404).
+
+L6 (2026-11-30): riesgo de deploy comprobado. `cache:warmup --env=prod --no-debug`
+termina `[OK]` (exit 0) **sin** `SENTRY_DSN` y **con** un DSN falso, y
+`sentry.client.options` existe en el contenedor de prod en ambos casos. Un deploy
+sin la variable degrada observabilidad, no el arranque.
+
+L7 (2026-11-30): suite completa 183 tests / 694 assertions (base `main`: 179/686;
+los 2 tests del filtro por grado viven en la rama `fix/course-grade-filter-dql`).
+PHPStan sin errores, php-cs-fixer 0/136, `phpstan-baseline.neon` sin cambios.
+Risk: item 5 (dependencias de producción).
+
+L8 (2026-11-30, pendiente del usuario): falta `SENTRY_DSN` en Dokploy y
+`GLITCHTIP_ENABLE_MCP=True` en el contenedor de GlitchTip (hoy `/mcp` → 404) para
+cerrar S1.
+

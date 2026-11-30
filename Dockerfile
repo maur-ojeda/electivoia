@@ -21,8 +21,15 @@ RUN npm run build
 # Stage 3: PHP application
 FROM dunglas/frankenphp:php8.3-alpine
 
-# Install PHP extensions required by the project
-RUN install-php-extensions pdo_pgsql intl gd zip opcache pcntl
+# Install PHP extensions required by the project.
+# curl is listed explicitly because sentry/sentry declares ext-curl and its
+# HttpClient throws without it: the transport swallows the exception and reports
+# ResultStatus::failed, so a missing extension degrades into silently losing
+# every event instead of failing loudly. install-php-extensions is idempotent
+# (it prints "Module already installed" and continues) and the base image does
+# not guarantee the extension without --with-curl, so the dependency is stated
+# here rather than assumed.
+RUN install-php-extensions pdo_pgsql intl gd zip opcache pcntl curl
 
 # Set working directory
 WORKDIR /app
