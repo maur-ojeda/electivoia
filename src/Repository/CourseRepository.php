@@ -44,8 +44,8 @@ class CourseRepository extends TenantAwareRepository
 
         // Filter by target grade if provided
         if (null !== $grade) {
-            $qb->andWhere('JSON_CONTAINS(c.targetGrades, :gradeJson) = 1')
-                ->setParameter('gradeJson', json_encode($grade));
+            $qb->andWhere('json_array_contains(c.targetGrades, :grade) = true')
+                ->setParameter('grade', $grade);
         }
 
         // Filter by category name if provided
