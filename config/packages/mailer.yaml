@@ -1,3 +1,19 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+        envelope:
+            # A message without a From (or Sender) header cannot even be built:
+            # Message::getPreparedHeaders() throws before any transport is
+            # reached, and a caller that catches \Throwable -- MagicLinkController
+            # did -- turns that into a silent no-op. Declaring the envelope sender
+            # here makes EnvelopeListener attach a Sender header to every message
+            # that lacks one, so the failure mode is impossible for future mail
+            # too, not just for the one caller we fixed.
+            #
+            # It must be the %env() expression itself. Writing '%mailer_from%'
+            # resolves the parameter to the literal string
+            # '%env(default:default_mailer_from:MAILER_FROM)%', which the config
+            # layer then tries to resolve as a parameter named
+            # 'env(default:default_mailer_from:MAILER_FROM)' -- it does not exist,
+            # so the value becomes null and the listener silently does nothing.
+            sender: '%env(default:default_mailer_from:MAILER_FROM)%'

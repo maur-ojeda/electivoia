@@ -128,6 +128,28 @@ class EnrollmentNotificationTest extends WebTestCase
         $this->assertEmailHeaderSame($sent[1], 'subject', 'Inscripción confirmada: '.$course->getName());
     }
 
+    /**
+     * Resend only accepts a From address whose domain is verified in the
+     * account. A sender left on an unverified domain gets every message
+     * rejected with a 403 that NotificationService catches into a warning, so
+     * nothing surfaces until a parent reports they never got the confirmation.
+     *
+     * Pinning the address here means a revert to the old domain fails the suite
+     * instead of quietly killing the mail.
+     */
+    public function testTheSenderUsesTheDomainVerifiedInResend(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $student = $this->createStudent($school, 'alumno.remitente');
+        $course = $this->createCourse($school, self::NAME_PREFIX.'Curso Remitente', 30);
+
+        $this->service()->enrollStudent($student, $course);
+
+        $this->assertEmailCount(1);
+        $sent = $this->sentEmails();
+        $this->assertEmailAddressContains($sent[0], 'From', 'noreply@electivoia.mojeda.site');
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private function service(): EnrollmentService

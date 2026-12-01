@@ -17,7 +17,7 @@ services:
       AI_API_KEY: ${AI_API_KEY}
       TRUSTED_PROXIES: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
       TRUSTED_HOSTS: ".*"
-      MAILER_FROM: ${MAILER_FROM:-noreply@electivoia.cl}
+      MAILER_FROM: ${MAILER_FROM:-noreply@electivoia.mojeda.site}
     ports:
       - "8888:80"
 
@@ -53,7 +53,7 @@ services:
       AI_API_KEY: ${AI_API_KEY}
       TRUSTED_PROXIES: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
       TRUSTED_HOSTS: ".*"
-      MAILER_FROM: ${MAILER_FROM:-noreply@electivoia.cl}
+      MAILER_FROM: ${MAILER_FROM:-noreply@electivoia.mojeda.site}
     command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M
 
 volumes:

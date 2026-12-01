@@ -13,7 +13,8 @@ framework:
                     max_retries: 3
                     multiplier: 2
             failed: 'doctrine://default?queue_name=failed'
-            # sync: 'sync://'
+            # Declared so mail can be routed to it (see the routing block below).
+            sync: 'sync://'
 
         default_bus: messenger.bus.default
 
@@ -21,7 +22,16 @@ framework:
             messenger.bus.default: []
 
         routing:
-            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            # Email is delivered synchronously on purpose. The deploy is a Dokploy
+            # application that builds this Dockerfile and runs only
+            # `frankenphp run` (.github/workflows/ci.yml); compose.prod.yaml,
+            # with its messenger worker, is legacy from the Coolify era and does
+            # not run. Routing mail to `async` (doctrine) would park each message
+            # in messenger_messages with no worker to drain it. Sending inline
+            # costs one HTTP call to Resend and turns a failure into a visible
+            # error. Streams and queues belong in a worker; a single school's
+            # transactional mail does not.
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
             Symfony\Component\Notifier\Message\ChatMessage: async
             Symfony\Component\Notifier\Message\SmsMessage: async
 

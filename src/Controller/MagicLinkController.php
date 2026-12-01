@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Repository\UserRepository;
+use App\Security\AppUserProvider;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,12 +15,17 @@ use Symfony\Component\Security\Http\LoginLink\LoginLinkHandlerInterface;
 
 class MagicLinkController extends AbstractController
 {
+    public function __construct(private readonly string $mailerFrom)
+    {
+    }
+
     #[Route('/magic-login', name: 'magic_login', methods: ['GET', 'POST'])]
     public function requestLink(
         Request $request,
         UserRepository $userRepository,
         LoginLinkHandlerInterface $loginLinkHandler,
         MailerInterface $mailer,
+        LoggerInterface $logger,
     ): Response {
         if ($this->getUser()) {
             return $this->redirectToRoute('app_login');
@@ -28,7 +35,11 @@ class MagicLinkController extends AbstractController
         $error = null;
 
         if ($request->isMethod('POST')) {
-            $rut = trim($request->request->get('rut', ''));
+            // The form asks for the RUT the way people write it (12.345.678-9),
+            // but User::setRut() stores it normalized, so the raw input never
+            // matches the column. Password login works because AppUserProvider
+            // normalizes before loading; this lookup has to do the same.
+            $rut = AppUserProvider::normalizeRut($request->request->get('rut', ''));
 
             $user = $userRepository->findOneBy(['rut' => $rut]);
 
@@ -38,6 +49,13 @@ class MagicLinkController extends AbstractController
                     $loginLink = $loginLinkHandler->createLoginLink($user);
 
                     $email = (new TemplatedEmail())
+                        // Same sender as every other notification, and on the
+                        // domain verified in Resend: it rejects any sender on a
+                        // domain it has not verified. The envelope sender in
+                        // config/packages/mailer.yaml is the safety net for a
+                        // message that forgets this; setting it here keeps the
+                        // author explicit at the call site.
+                        ->from($this->mailerFrom)
                         ->to($user->getEmail())
                         ->subject('Tu enlace de acceso a ElectivoIA')
                         ->htmlTemplate('email/magic_link.html.twig')
@@ -49,7 +67,13 @@ class MagicLinkController extends AbstractController
 
                     $mailer->send($email);
                 } catch (\Throwable $e) {
-                    // Log silently — don't reveal failure to user
+                    // Never reveal the failure to the visitor (it would leak
+                    // whether the RUT exists), but never swallow it either: an
+                    // empty catch is how passwordless login stayed broken in
+                    // production without a single trace.
+                    $logger->error('No se pudo enviar el enlace de acceso: '.$e->getMessage(), [
+                        'exception' => $e,
+                    ]);
                 }
             }
 
