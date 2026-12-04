@@ -70,3 +70,13 @@ L8 (2026-11-30, pendiente del usuario): falta `SENTRY_DSN` en Dokploy y
 `GLITCHTIP_ENABLE_MCP=True` en el contenedor de GlitchTip (hoy `/mcp` → 404) para
 cerrar S1.
 
+
+L9 (2026-12-04): rebase sobre `main` `9506b3b` (que ya trae `symfony/resend-mailer`)
+para publicar la rama. Conflictos en `.env` (se conservan ambos bloques) y
+`composer.lock` (se tomó el de `main` y se agregó sentry con
+`composer update sentry/sentry-symfony --with-dependencies`); `composer.json` y
+`symfony.lock` auto-mergearon y el lock final contiene resend v7.3.3 y
+sentry-symfony 5.17.0. Verificación: 188 tests / 713 assertions, PHPStan sin
+errores, php-cs-fixer 0/138. `SENTRY_DSN` ya está cargado en Dokploy; al mergear y
+desplegar, S1 queda cerrada de verdad (el evento de prueba ya se validó en local
+con `ELECTIVOIA-2`).
