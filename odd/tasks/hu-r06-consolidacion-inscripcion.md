@@ -341,3 +341,25 @@ Deuda menor (no bloquea, anotada para después):
 **Siguiente: T2** (`StudentController::enroll()` delega en el servicio). Recordar: T2 empieza a
 escribir `currentEnrollment` en el camino del alumno → deploy T2, esperar todos los workers, T7
 recount inmediatamente después.
+
+**L12 (2026-12-07, verificación de T2 `33065a5`):** T2 **correcto y verificado**.
+
+- `StudentController::enroll()` pasó de ~100 líneas inline a ~10 que delegan en el servicio; el
+  `match` mapea `success`/`ALREADY_ENROLLED`/resto a flash success/warning/error. `NotificationService`
+  fuera del constructor.
+- **Test con dientes:** `tests/Integration/EnrollmentCounterTest.php` — `testEnrollWritesCurrentEnrollmentCounter`
+  inscribe por HTTP (asserta redirect a `/student/courses`) y asserta `currentEnrollment 0 → 1` sobre la
+  entidad refrescada. Antes de T2 fallaba: el controller nunca escribía el contador.
+- Baseline **limpiada legítimamente** (−30 líneas): las 5 entradas apuntaban al código inline borrado
+  (`getAverageGrade`, `setStudent`, `sendEnrollmentConfirmation/Displaced` sobre `UserInterface`).
+- **209 tests / 798 assertions OK** · PHPStan 0 · cs-fixer 0/146.
+- `main` sigue en `f8b97bf` (el merge+deploy del turno anterior **no** se ejecutó). Rama 13 commits
+  adelante, 0 atrás.
+
+**Cruce con el deploy autorizado (merge feature→main):** `enroll()`/`withdraw()` derivan el contador de
+`count()` de filas, así que **se autocorrigen por curso en la próxima alta/baja**. Pero **T7
+(`app:enrollments:recount`) todavía no existe** (grep vacío). Sin T7, el backlog de cursos que no
+reciban un nuevo movimiento sigue mostrando `0/25` y sigue figurando disponible en
+`findAvailableForStudent`. Mergear T2 a main y deployar ahora **no corrompe datos** (el conteo interno
+de `enroll()` rechaza por filas reales), pero deja el catálogo mintiendo hasta T7 — exactamente el
+escenario que el rollout acordado quería evitar.
