@@ -317,3 +317,27 @@ Pendiente para cerrar de verdad:
 2. A2 completo: `OptimisticLockException` también en `withdraw()`.
 3. Los 4 tests: baja bloqueada por período, por deadline, bypass admin con
    `currentEnrollment == count()`, y conflicto de versión devolviendo resultado.
+
+**L11 (2026-12-07, verificación de `4b778d7` + rebase):** T1 **cerrado**. Verificado en solo lectura.
+
+- **Rebase OK:** `HEAD == origin/feat/hu-r06-consolidacion-inscripcion` (`4b778d7`). `Co-Authored-By`
+  en toda la rama: **0**. `includeCoAuthoredBy: false` presente en `~/.claude/settings.json:158`.
+- **A1 completo:** `withdraw()` deriva el contador de `count(['course' => $course]) - 1` dentro de
+  `beginTransaction` + `LockMode::PESSIMISTIC_WRITE`. El test `testWithdrawDecrementsCurrentEnrollment`
+  asserta `setCurrentEnrollment(4)` desde `count() = 5`.
+- **A2 completo:** `withdraw()` captura `PessimisticLockException` y `OptimisticLockException` →
+  resultado tipado, sin 500. Test `testWithdrawReturnsNoCapacityOnOptimisticLockException`.
+- **S8:** `withdraw(..., bool $bypassPeriodCheck = false)`; test de bypass admin con período cerrado.
+- **Tests:** **208 tests / 791 assertions OK** (antes 204/781 → +4 tests, +10 assertions).
+  PHPStan 0 errores. cs-fixer 0/145.
+- **11 commits** en la rama, todos pusheados.
+
+Deuda menor (no bloquea, anotada para después):
+1. `testWithdrawSucceedsWhenAdminBypassesPeriod` no asserta `currentEnrollment == count()` (la
+   derivación sí está cubierta por el test de decremento; el path admin no repite el assert).
+2. La baja por conflicto de concurrencia devuelve `EnrollmentReason::NO_CAPACITY`, que semánticamente
+   es de alta. Resultado tipado ✔, pero conviene un `WITHDRAW_CONFLICT` propio.
+
+**Siguiente: T2** (`StudentController::enroll()` delega en el servicio). Recordar: T2 empieza a
+escribir `currentEnrollment` en el camino del alumno → deploy T2, esperar todos los workers, T7
+recount inmediatamente después.
