@@ -104,3 +104,37 @@ Kaneo #24 (cerrado) registra producción con `MESSENGER_TRANSPORT_DSN=sync://` y
 verificar desde el repo. No cambia la decisión: con `SendEmailMessage: sync`
 explícito el correo sale en el request en ambos escenarios, y el problema real
 —sin proveedor de entrega— lo resuelve Resend.
+
+L11 (2026-12-02): el merge de `feat/email-resend` (`9506b3b`) disparó el deploy
+`4CHfy1vRQBeDJNDoHlXtr` y producción quedó con 500 en toda ruta que instancie el
+mailer: `/magic-login`, `/student/*` y `/super-admin*`. `/login`, `/admin/*`
+(EasyAdmin) y `/teacher/courses` seguían en 200. El log del contenedor da
+`InvalidArgumentException: The mailer DSN must contain a scheme.`
+(`vendor/symfony/mailer/Transport/Dsn.php:38`): `MAILER_DSN` en Dokploy no tiene
+esquema. No es regresión del código: `StudentController` y `SuperAdminController`
+ya inyectaban `NotificationService` (mailer) desde sprint-3, así que el DSN
+inválido ya rompía esas páginas antes del merge; el merge solo sumó
+`/magic-login` al alcance. Fragilidad real: el mailer se construye eager en el
+constructor del controller, así que una variable de entorno mal formada derriba
+páginas que no envían correo. Fix operativo: `MAILER_DSN=smtp://192.168.1.81:1025`
+y redeploy. Pendiente evaluar: no bloquear la app entera por un DSN inválido
+(transporte lazy o guard en arranque).
+
+L12 (2026-12-02): causa raíz confirmada y producción restablecida. El valor real
+en Dokploy era `MAILER_DSN=MAILER_DSN=smtp://192.168.1.81:1025`: la clave
+duplicada dentro del valor hacía que `parse_url()` no encontrara esquema. Se
+corrigió la variable y se disparó el deploy manual `T64P5-3NhW9ptklkqKsgL`
+(done). Verificado en producción: `/magic-login` 200; `/student/courses` 200
+autenticado como alumno `26926162-5`; correo `Tu enlace de acceso a ElectivoIA`
+entregado desde producción a `relleno.31500122@electivoia.test` y visible en
+Mailpit (14:31:56); el link del correo responde 302 → `/student/courses` 200 con
+sesión válida. Kaneo #40 pasa a Done con esta evidencia. Alcance: producción
+entrega por Mailpit (sink LAN, aceptado para demo); para buzones externos falta
+`MAILER_DSN=resend+api://KEY@default` y `MAILER_FROM` en el dominio verificado.
+Deuda abierta: un DSN de mailer mal formado no debería tumbar la app entera (el
+mailer se construye eager en el constructor del controller).
+
+L13 (2026-12-04): este documento se publica junto con la rama
+`fix/course-grade-filter-dql` (rebasada sobre `main` `9506b3b`) para no disparar
+un deploy por documentación sola. Verificación de la rama: 184 tests / 711
+assertions, PHPStan sin errores, php-cs-fixer 0/137.
