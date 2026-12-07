@@ -112,7 +112,7 @@ posterior (más limpio, toca reportes/export/seed) o se mantiene como caché esc
 | T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | #51 | pendiente |
 | T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar; el bloqueo por período se **preserva** | S1,S3,S8 | #52 | pendiente |
 | T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | pendiente |
-| T7 | Comando `app:enrollments:recount` + test. **Prerequisito del deploy de T2**, no del final | S3 | #48 | pendiente |
+| T7 | Comando `app:enrollments:recount` + test. **Se ejecuta inmediatamente DESPUÉS de que T2 esté live en todos los workers**, nunca antes | S3 | #48 | pendiente |
 | T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | #53 | pendiente |
 | T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | pendiente |
 
@@ -222,3 +222,45 @@ ocultar cursos realmente llenos) y necesita **T7 en el mismo deploy**.
 migración crea `max_capacity INT NOT NULL`. El `null` **no puede venir de la base**: es un problema
 de tipos, no un bug vivo. Baja de bloqueante a deuda de tipado (que PHPStan no ve porque las
 comparaciones aceptan `null`).
+
+**L7 (2026-12-07, decisión del usuario, textual):** "Tu diagnóstico es exacto: el problema raíz no es
+dónde se lee, sino que nadie escribe. Hacer (b) te hace pagar el costo de una subconsulta o COUNT(*)
+en cada listado de catálogo y deja rota la UI (0/25), los reportes y los exports. Además, como T1 ya
+centraliza la escritura con lock (incluyendo withdraw()), el riesgo principal del write-through queda
+controlado."
+
+→ **Decisión: (a) cache write-through.** El filtro sigue leyendo `currentEnrollment`; no se agrega
+subconsulta al catálogo.
+
+**Orden de rollout (corregido, el usuario tiene razón).** Secuencia única:
+1. Deploy de **T2** (el código que escribe el contador) y esperar a que esté activo en **todos** los
+   workers.
+2. Ejecutar **T7** (`app:enrollments:recount`) **inmediatamente después**.
+3. Recién ahí cerrar el pase.
+
+Al revés no funciona: si T7 corre mientras quedan workers viejos sirviendo altas, esas altas no
+escriben el contador y vuelven a desfasarlo después del recuento. La formulación anterior de este
+documento ("T7 prerequisito de T2") era incorrecta.
+
+**Aviso a operaciones/soporte (antes del deploy).** Los cursos que hoy tienen más inscriptos que
+cupo — por ejemplo 27 sobre 25 — van a pasar de mostrar `0/25` a mostrar `27/25` y van a desaparecer
+de `findAvailableForStudent`. **No es una regresión:** es el contador diciendo la verdad por primera
+vez. Texto sugerido:
+
+> Cambio de inventario de cupos. A partir de este deploy el sistema calcula la ocupación real de
+> cada curso. Cursos que venían mostrando 0/N pueden aparecer completos o sobre-asignados, y dejarán
+> de listarse como disponibles. Es el estado real de las inscripciones, no un error del despliegue.
+> No reportar como bug hasta que el recuento (T7) haya corrido.
+
+**Verificado — `TeacherController:412` ya bloquea.** `:412-413` ya compara
+`$maxCapacity < $course->getCurrentEnrollment()` y devuelve "No puedes reducir la capacidad por
+debajo de los alumnos ya inscritos (N)." No hace falta código nuevo. Dos matices: (a) hoy es inefectivo
+porque el contador vale 0 — se vuelve efectivo **solo después de T2**; (b) no tiene test.
+
+**Verificado — no existen cursos sin tope.** La instrucción de cubrir `maxCapacity IS NULL` no tiene
+objeto con el esquema actual: `CREATE TABLE course (... max_capacity INT NOT NULL ...)`
+(`Version20251022195445`), `setMaxCapacity(int)` es no-nulable, y la validación exige
+`$maxCapacity >= 1` (`TeacherController:411`). Un curso sin `maxCapacity` no se puede ni crear ni
+persistir, así que no hay fila con NULL que el `UNKNOWN` de SQL pueda ocultar. **Decisión abierta:**
+¿los cursos pueden no tener tope (→ migración a nullable + relajar validación + `IS NULL OR` en el
+filtro), o se cierra la inconsistencia tipando `Course::$maxCapacity` como `int` (→ B2 desaparece)?
