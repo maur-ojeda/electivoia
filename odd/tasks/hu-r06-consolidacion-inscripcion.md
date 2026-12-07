@@ -113,7 +113,7 @@ posterior (más limpio, toca reportes/export/seed) o se mantiene como caché esc
 | T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar; el bloqueo por período se **preserva** | S1,S3,S8 | #52 | pendiente |
 | T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | pendiente |
 | T7 | Comando `app:enrollments:recount` + test | S3 | #48 | pendiente |
-| T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | — | pendiente |
+| T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | #53 | pendiente |
 | T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | pendiente |
 
 Dependencias: T2/T4/T5/T9 dependen de T1; T3 de T2; T7 de T5+T6+T9.
@@ -192,3 +192,11 @@ regla de período.
 **Hueco del plan detectado (2026-12-07):** la tabla de Evidencia lista **cinco** escritores pero las
 tareas cubrían cuatro. `Admin/EnrollmentCrudController` (escritor #5) no tenía tarea asignada; se
 agrega **T9**. Sin T9, S1 no se puede declarar cumplido.
+
+**L5 (2026-12-07, verificación de T1):** el programador commiteó `e4954bd` mientras se escribía L4.
+Verificado en solo lectura: **204 tests / 781 assertions OK**, PHPStan 0 errores, cs-fixer **1/145**
+(sólo orden de imports en `EnrollmentService.php`). El test de sobrecupo (B3) se resolvió bien: en
+vez de relajar el assert, se armó el caso con inscritos de promedio mayor, así `NO_CAPACITY` es el
+resultado real. **T1 no cierra todavía:** `enrollStudent()` sigue vivo (se borra en T4),
+`maxCapacity` nullable rompe el chequeo de cupo (`:176`, y el mismo defecto preexistente en `:289`),
+y `withdraw()` no toma lock ni cuenta filas (`setCurrentEnrollment(... - 1)`).
