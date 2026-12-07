@@ -264,3 +264,9 @@ objeto con el esquema actual: `CREATE TABLE course (... max_capacity INT NOT NUL
 persistir, así que no hay fila con NULL que el `UNKNOWN` de SQL pueda ocultar. **Decisión abierta:**
 ¿los cursos pueden no tener tope (→ migración a nullable + relajar validación + `IS NULL OR` en el
 filtro), o se cierra la inconsistencia tipando `Course::$maxCapacity` como `int` (→ B2 desaparece)?
+
+**L8 (2026-12-07, handoff):** se actualizó el handoff de Outline con el estado de fin de sesión:
+`/doc/handoff-consolidacion-del-flujo-de-inscripcion-2026-12-07-U8M9sZq2YP`. Resume en una sección
+"Estado al 2026-12-07" lo hecho, lo que falta para cerrar T1 (B1, A1, A2, S8, cs-fixer), la decisión
+de dominio bloqueante (`maxCapacity`), la secuencia de entrega T2→T7 y los riesgos con nombre.
+Este documento del repo sigue siendo la fuente: el handoff es la vista de 5 minutos.
