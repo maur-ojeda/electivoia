@@ -23,7 +23,7 @@ class Course
     private ?string $description = null;
 
     #[ORM\Column]
-    private ?int $maxCapacity = null;
+    private int $maxCapacity = 0;
 
     #[ORM\Column]
     private int $currentEnrollment = 0;
@@ -101,7 +101,7 @@ class Course
         return $this;
     }
 
-    public function getMaxCapacity(): ?int
+    public function getMaxCapacity(): int
     {
         return $this->maxCapacity;
     }

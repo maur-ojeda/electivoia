@@ -136,7 +136,7 @@ class RecommendationService
             $interestLevel,
         );
 
-        $availableCupos = ($course->getMaxCapacity() ?? 0) - $course->getCurrentEnrollment();
+        $availableCupos = $course->getMaxCapacity() - $course->getCurrentEnrollment();
 
         if ($availableCupos > 0) {
             $score += self::AVAILABLE_CUPOS_BONUS;

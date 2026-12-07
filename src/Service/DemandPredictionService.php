@@ -39,7 +39,7 @@ class DemandPredictionService
      */
     public function predictDemandForCourse(Course $course): array
     {
-        $maxCapacity = $course->getMaxCapacity() ?? 0;
+        $maxCapacity = $course->getMaxCapacity();
         $currentEnrollment = $course->getCurrentEnrollment();
         $category = $course->getCategory();
         $school = $course->getSchool();
