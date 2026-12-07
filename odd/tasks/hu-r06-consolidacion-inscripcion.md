@@ -1,0 +1,150 @@
+# HU-R06 · Consolidación del flujo de inscripción
+
+Rama base: `main` `6cb4dd5` · Fecha: 2026-12-07 · Runner: `php bin/phpunit` (PHP 8.3, PostgreSQL)
+
+Objetivo: que **inscribir, desplazar y darse de baja** se decidan en un solo lugar. Hoy la misma
+regla está escrita cinco veces con diferencias que no son cosméticas: hay una ruta que saltea el
+período de inscripción y un contador que se desincroniza y permite sobrecupo.
+
+Origen: hallazgo de la auditoría HU-R05 (`odd/tasks/auditoria-backlog-r2.md`).
+
+## Specs
+
+**S1 · Un único escritor.** Toda alta/baja de `Enrollment` pasa por `EnrollmentService`. Ningún
+controller ni servicio escribe `Enrollment` ni `Course.currentEnrollment` por su cuenta.
+
+**S2 · Las reglas de HU-16 no se saltean por ninguna vía.** Antes de inscribir se exige:
+`School::isEnrollmentOpen()` y `Course::getEnrollmentDeadline()` no vencido. Hoy
+`StudentController::enroll()` lo chequea y el chatbot **no**.
+
+**S3 · La capacidad se cuenta por filas, no por el contador.** La decisión "hay cupo" usa
+`count(Enrollment WHERE course = :c)`. `Course.currentEnrollment` queda como caché de
+presentación, escrita sólo por el servicio.
+
+**S4 · El resultado nunca identifica al desplazado.** `EnrollmentService::enrollStudent()` devuelve
+hoy `"Has reemplazado a {$displacedStudent->getUserIdentifier()}"` y `getUserIdentifier()` es el
+**RUT** (`src/Entity/User.php:157`). Debe devolver un resultado sin identidad ajena, reutilizable
+tal cual por la UI. Texto aprobado por HU-U04: `"Entraste a {curso}. El curso estaba lleno y tu
+promedio te dio prioridad."`
+
+**S5 · Concurrencia preservada.** El lock pesimista sobre la fila del curso y el manejo de
+`PessimisticLockException` / `UniqueConstraintViolationException` que hoy vive en
+`StudentController::enroll()` se conservan en el servicio.
+
+**S6 · Sin caminos muertos.** La ruta `enrollment_enroll` no está enlazada desde ningún template;
+se elimina el controller (o se deja un redirect), no se mantiene una segunda copia.
+
+**S7 · Existente que no debe romperse:** `EnrollmentNotificationTest` (confirmación + desplazamiento
++ remitente Resend), `GuardianDashboardTest`, `AdminReportsTest`, `GeminiChatbotServiceToolCallTest`,
+y el mensaje de éxito ya corregido por HU-U04 en las dos rutas vivas.
+
+## Evidencia del problema
+
+Cinco escritores, cinco comportamientos:
+
+| # | Camino | Reglas que aplica | Notifica | Capacidad |
+|---|--------|-------------------|----------|-----------|
+| 1 | `StudentController::enroll()` `:198` (ruta viva `student_enroll`) | período + deadline + lock + tx | sí | `count()` filas |
+| 2 | `EnrollmentController::enroll()` `:21` (ruta `enrollment_enroll`, sin links) | sólo "activo" y "ya inscripto" | **no** | `count()` filas |
+| 3 | `EnrollmentService::enrollStudent()` `:143` (chatbot, `GeminiChatbotService.php:392`) | activo + ya inscripto | sí | `Course.currentEnrollment` |
+| 4 | `AdminBulkEnrollController::bulk()` `:24` | deadline + lock + tx | no | `count()` filas |
+| 5 | `Admin/EnrollmentCrudController` `:53` | ninguna | no | muta el contador a mano |
+
+Consecuencias verificadas leyendo el código:
+
+- **El chatbot inscribe fuera de período.** `src/Service/EnrollmentService.php:143` no consulta
+  `isEnrollmentOpen()` ni `getEnrollmentDeadline()`; esos chequeos sólo existen en
+  `StudentController.php:205` y `:211`.
+- **Sobrecupo por contador viejo.** `AdminBulkEnrollController` inscribe sin tocar
+  `currentEnrollment` (`:129-141`). Después, `EnrollmentService` compara contra ese número
+  (`:161`) y cree que hay cupo: un curso 30/30 llenado por carga masiva se puede inscribir de nuevo
+  por el chatbot.
+- **La baja no descuenta.** `StudentController::unenroll()` `:383` elimina la fila y no toca el
+  contador; `EnrollmentCrudController:53` sí lo descuenta. Dos verdades distintas.
+- **Fuga de RUT.** `EnrollmentService.php:227` devuelve el `getUserIdentifier()` del desplazado (es
+  el RUT). Hoy el chatbot no propaga ese texto, pero cualquier caller nuevo que muestre el
+  `message` rompe HU-U04.
+- **String de debug en producción.** `EnrollmentService.php:158` devuelve
+  `'Ya estás inscrito en este curso. existingEnrollment'`.
+
+## Diseño propuesto (patrón `LowEnrollmentAlertService`)
+
+`EnrollmentService` pasa a ser el dueño de las reglas de escritura, con el mismo criterio que
+`LowEnrollmentAlertService`: la regla en un solo sitio, los callers delgados.
+
+```
+EnrollmentService::enroll(User $student, Course $course): EnrollmentResult
+EnrollmentService::withdraw(User $student, Course $course): EnrollmentResult
+```
+
+- `EnrollmentResult`: `success`, `reason` (enum: `ENROLLED`, `DISPLACED_OTHER`, `ALREADY_ENROLLED`,
+  `PERIOD_CLOSED`, `DEADLINE_PASSED`, `NO_AVERAGE`, `NO_CAPACITY`, `NOT_FOUND`), `message`
+  (privacy-safe), `courseName`. Nunca lleva identidad del desplazado.
+- Una transacción: lock pesimista → revalidar ya inscripto → `count()` filas contra capacidad →
+  inscribir o desplazar por menor promedio → actualizar `currentEnrollment` (decrementar el
+  desplazado, incrementar el nuevo) → `flush` → commit → notificaciones.
+- `withdraw()` hace el camino inverso y **decrementa** el contador.
+- Deuda aceptada mientras el contador exista: comando `app:enrollments:recount` que recalcula
+  `currentEnrollment` desde las filas, para reparar datos ya desviados y para el deploy.
+
+Decisión abierta para quien tome esto: ¿se elimina la columna `currentEnrollment` en una migración
+posterior (más limpio, toca reportes/export/seed) o se mantiene como caché escrita por el servicio
+(menos alcance)? Recomendación: mantenerla ahora (S3) y evaluar el borrado en una HU aparte.
+
+## Tasks
+
+| ID | Qué | Specs | Estado |
+|----|-----|-------|--------|
+| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5 | pendiente |
+| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline | S1,S2,S5,S7 | pendiente |
+| T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | pendiente |
+| T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | pendiente |
+| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar | S1,S3 | pendiente |
+| T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | pendiente |
+| T7 | Comando `app:enrollments:recount` + test | S3 | pendiente |
+| T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | pendiente |
+
+## Tests que deben existir (RED antes del cambio)
+
+1. El chatbot **no** inscribe con el período del colegio cerrado (hoy inscribe).
+2. El chatbot **no** inscribe con `enrollmentDeadline` vencido.
+3. Un curso llenado por carga masiva (contador en 0, filas en 30/30) rechaza la inscripción por el
+   servicio (hoy acepta y sobrecupa).
+4. `withdraw()` deja el contador igual a `count()` filas.
+5. El `message` y el array completo del resultado no contienen el RUT ni el nombre del desplazado.
+6. `enrollment_enroll` deja de existir (404) o redirige; ningún template la referencia.
+7. Regresión: los 4 tests de `EnrollmentNotificationTest` siguen verdes.
+
+## Verificación
+
+```
+php bin/phpunit
+composer analyse            # PHPStan, baseline sólo se achica
+php vendor/bin/php-cs-fixer fix --dry-run
+```
+
+Estado base hoy: 199 tests / 759 assertions, PHPStan limpio, cs-fixer 0/143.
+
+## Riesgo
+
+Item 1 (datos persistidos: `Course.currentEnrollment`, migración de reparación), item 3 (contrato
+que consume el chatbot) e item 4 (concurrencia: lock y transacción). Cambio de alto riesgo: va con
+verificador independiente y revisión nativa sobre el commit de la unidad.
+
+## Fuera de alcance
+
+- Lista de espera (HU-U02), que reemplazaría el desplazamiento por promedio.
+- UI de cursos llenos (HU-U03) y estado del cupo (HU-U05).
+- Borrar la columna `currentEnrollment`.
+
+## Log
+
+**L1 (2026-12-07, pedido del usuario, textual):** "debemos solucionar - El hallazgo incómodo: la
+inscripción está escrita tres veces (dos controllers + EnrollmentService). Eso es la próxima
+limpieza estructural, con el patrón de LowEnrollmentAlertService. , registralo en kaneo y actualiza
+outline y genera un handhoff"
+
+**L2 (2026-12-07, auditoría):** al leer los cinco caminos aparecieron tres defectos que la
+duplicación estaba tapando: bypass de período por el chatbot, sobrecupo por contador
+desincronizado, y fuga de RUT en el mensaje de retorno del servicio. Se incorporan como S2, S3 y
+S4, no como deuda aparte: la consolidación los cierra de una.
