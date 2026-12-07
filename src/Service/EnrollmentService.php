@@ -271,14 +271,20 @@ class EnrollmentService
                 ->setLockMode(LockMode::PESSIMISTIC_WRITE)
                 ->getSingleResult();
 
+            // Usar count() de filas para que el contador converja aunque viniera desviado
+            $newCount = $this->enrollmentRepository->count(['course' => $course]) - 1;
             $this->entityManager->remove($enrollment);
-            $course->setCurrentEnrollment($course->getCurrentEnrollment() - 1);
+            $course->setCurrentEnrollment($newCount);
             $this->entityManager->flush();
             $this->entityManager->commit();
         } catch (\Doctrine\ORM\PessimisticLockException $e) {
             $this->entityManager->rollback();
 
             return new EnrollmentResult(false, EnrollmentReason::NO_CAPACITY, 'Otro proceso está modificando este curso. Inténtalo de nuevo.', $course->getName());
+        } catch (\Doctrine\ORM\OptimisticLockException $e) {
+            $this->entityManager->rollback();
+
+            return new EnrollmentResult(false, EnrollmentReason::NO_CAPACITY, 'Conflicto de concurrencia al darse de baja. Inténtalo de nuevo.', $course->getName());
         }
 
         return new EnrollmentResult(true, EnrollmentReason::WITHDRAWN, 'Te has dado de baja del curso.', $course->getName());

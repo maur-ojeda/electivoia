@@ -422,9 +422,15 @@ class EnrollmentServiceTest extends TestCase
             ->with(['student' => $student, 'course' => $course])
             ->willReturn($enrollment);
 
+        // count() de filas (no getCurrentEnrollment) determina el nuevo valor
+        $this->enrollmentRepository
+            ->method('count')
+            ->with(['course' => $course])
+            ->willReturn(5);
+
         $course->expects($this->once())
             ->method('setCurrentEnrollment')
-            ->with(4);
+            ->with(4); // 5 filas - 1
 
         $this->entityManager->expects($this->once())->method('remove')->with($enrollment);
         $this->entityManager->expects($this->once())->method('flush');
@@ -486,5 +492,88 @@ class EnrollmentServiceTest extends TestCase
         $this->assertStringNotContainsString('12345678-9', $result->message);
         $this->assertStringNotContainsString('Juan Pérez', $result->message);
         $this->assertStringNotContainsString('12345678-9', $result->courseName);
+    }
+
+    public function testWithdrawFailsWhenPeriodClosed(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: false);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createMock(Course::class);
+        $course->method('getName')->willReturn('Filosofía');
+
+        $result = $this->service->withdraw($student, $course);
+
+        $this->assertFalse($result->success);
+        $this->assertSame(EnrollmentReason::PERIOD_CLOSED, $result->reason);
+    }
+
+    public function testWithdrawFailsWhenDeadlinePassed(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: true);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createMock(Course::class);
+        $course->method('getEnrollmentDeadline')->willReturn(new \DateTimeImmutable('-1 day'));
+        $course->method('getName')->willReturn('Filosofía');
+
+        $result = $this->service->withdraw($student, $course);
+
+        $this->assertFalse($result->success);
+        $this->assertSame(EnrollmentReason::DEADLINE_PASSED, $result->reason);
+    }
+
+    public function testWithdrawSucceedsWhenAdminBypassesPeriod(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: false);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createMock(Course::class);
+        $course->method('getId')->willReturn(1);
+        $course->method('getEnrollmentDeadline')->willReturn(null);
+        $course->method('getName')->willReturn('Filosofía');
+
+        $enrollment = new Enrollment();
+        $this->enrollmentRepository->method('findOneBy')->willReturn($enrollment);
+        $this->enrollmentRepository->method('count')->with(['course' => $course])->willReturn(3);
+        $this->mockQueryChain();
+
+        $result = $this->service->withdraw($student, $course, bypassPeriodCheck: true);
+
+        $this->assertTrue($result->success);
+        $this->assertSame(EnrollmentReason::WITHDRAWN, $result->reason);
+    }
+
+    public function testWithdrawReturnsNoCapacityOnOptimisticLockException(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: true);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createMock(Course::class);
+        $course->method('getId')->willReturn(1);
+        $course->method('getEnrollmentDeadline')->willReturn(null);
+        $course->method('getName')->willReturn('Filosofía');
+
+        $enrollment = new Enrollment();
+        $this->enrollmentRepository->method('findOneBy')->willReturn($enrollment);
+        $this->enrollmentRepository->method('count')->willReturn(3);
+
+        $query = $this->createMock(\Doctrine\ORM\Query::class);
+        $query->method('setParameter')->willReturnSelf();
+        $query->method('setLockMode')->willReturnSelf();
+        $query->method('getSingleResult')->willReturn(null);
+        $this->entityManager->method('createQuery')->willReturn($query);
+
+        $this->entityManager->method('flush')
+            ->willThrowException(\Doctrine\ORM\OptimisticLockException::lockFailed($enrollment));
+
+        $result = $this->service->withdraw($student, $course);
+
+        $this->assertFalse($result->success);
+        $this->assertSame(EnrollmentReason::NO_CAPACITY, $result->reason);
     }
 }
