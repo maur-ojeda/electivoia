@@ -138,3 +138,15 @@ L13 (2026-12-04): este documento se publica junto con la rama
 `fix/course-grade-filter-dql` (rebasada sobre `main` `9506b3b`) para no disparar
 un deploy por documentación sola. Verificación de la rama: 184 tests / 711
 assertions, PHPStan sin errores, php-cs-fixer 0/137.
+
+L14 (2026-12-07): deuda abierta cerrada. Un `MAILER_DSN` mal formado derribaba
+las páginas que sólo inyectaban el mailer, porque el transporte se construye al
+instanciarse y ahí se parsea el DSN. `App\Mailer\LazyMailer` implementa
+`MailerInterface` y resuelve `mailer.mailer` desde un service locator recién en
+`send()`; `config/services.yaml` redefine el alias `MailerInterface` para que la
+inyección nunca construya el transporte. RED→GREEN con dientes: con el DSN roto
+`/magic-login` devolvía 500 (`The mailer DSN must contain a scheme.`), con el
+alias vuelve a 200; quitando el alias el test falla otra vez. Un DSN inválido
+ahora sólo rompe el envío, que el caller registra en el log (S3), y no la página.
+Verificación: 190 tests / 715 assertions, PHPStan sin errores, php-cs-fixer
+0/140, `cache:warmup --env=prod` con DSN roto termina OK.
