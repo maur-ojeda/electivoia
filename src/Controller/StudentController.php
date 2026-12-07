@@ -279,7 +279,7 @@ class StudentController extends AbstractController
                         $em->commit();
                         $this->notificationService->sendEnrollmentConfirmation($student, $course);
                         $this->notificationService->sendEnrollmentDisplaced($lowestStudent, $student, $course);
-                        $this->addFlash('success', "¡Inscripción exitosa! Reemplazaste a {$lowestStudent->getFullName()}.");
+                        $this->addFlash('success', "¡Inscripción exitosa! Entraste a {$course->getName()}. El curso estaba lleno y tu promedio te dio prioridad.");
                     } else {
                         $em->rollback();
                         $this->addFlash('error', 'No hay cupo y tu promedio no es suficiente.');
