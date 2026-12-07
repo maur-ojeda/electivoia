@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Tests\Unit\Entity;
+
+use App\Entity\User;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * HU-S03: avatars must be generated locally.
+ *
+ * The previous implementation pointed every <img> at
+ * https://avatar.iran.liara.run/public/{boy|girl}/?username=<RUT>, which sent a
+ * minor's national ID to a third-party service on every page that showed an
+ * avatar, and produced broken images (502) whenever that service was down.
+ *
+ * The assertions decode the data URI and inspect the SVG itself: a data URI is
+ * local by construction, so the only thing worth pinning is what got embedded.
+ */
+class UserAvatarTest extends TestCase
+{
+    private function decodeAvatar(string $url): string
+    {
+        $prefix = 'data:image/svg+xml;base64,';
+        $this->assertStringStartsWith($prefix, $url, 'The avatar must be an inline data URI, never a remote URL.');
+
+        $decoded = base64_decode(substr($url, strlen($prefix)), true);
+        $this->assertIsString($decoded, 'The data URI must carry valid base64.');
+
+        return $decoded;
+    }
+
+    public function testTheAvatarNeverLeavesTheBrowser(): void
+    {
+        $user = new User();
+        $user->setFullName('Valentina Ocultapellido');
+        $user->setRut('12.345.678-9');
+
+        $url = $user->getAvatarUrl();
+        $svg = $this->decodeAvatar($url);
+
+        $this->assertStringNotContainsString('http', $url, 'The avatar URL itself must not point anywhere.');
+        $this->assertStringNotContainsString('<image', $svg, 'No external image may be embedded.');
+        $this->assertDoesNotMatchRegularExpression('/(src|href)\s*=/i', $svg, 'Nothing in the SVG may reference a remote resource.');
+        $this->assertStringNotContainsString('12.345.678-9', $svg, 'The RUT must never be embedded in the avatar.');
+        $this->assertStringNotContainsString('12345678', $svg, 'Nor its normalized form.');
+        $this->assertStringNotContainsString('avatar.iran.liara.run', $svg, 'The external avatar service must be gone.');
+    }
+
+    public function testTheAvatarShowsTheInitialsOfTheName(): void
+    {
+        $user = new User();
+        $user->setFullName('Valentina Ocultapellido');
+
+        $svg = $this->decodeAvatar($user->getAvatarUrl());
+
+        $this->assertStringContainsString('>VO<', $svg, 'The avatar must show the initials of the first two name parts.');
+    }
+
+    public function testTheAvatarSurvivesANameWithoutLetters(): void
+    {
+        $user = new User();
+        $user->setFullName('');
+
+        $svg = $this->decodeAvatar($user->getAvatarUrl());
+
+        $this->assertStringContainsString('>?<', $svg, 'A user without a name still needs a visible placeholder, not a broken image.');
+    }
+
+    public function testTheAvatarCannotInjectMarkup(): void
+    {
+        $user = new User();
+        $user->setFullName('Sebastián <script>alert(1)</script>');
+
+        $svg = $this->decodeAvatar($user->getAvatarUrl());
+
+        $this->assertStringNotContainsString('<script>', $svg, 'Initials must be reduced to letters, so a hostile name cannot inject markup.');
+        $this->assertStringNotContainsString('alert(1)', $svg, 'No part of the name beyond its leading letters may survive.');
+        $this->assertStringContainsString('>S<', $svg, 'Only the first letter of each word is used.');
+    }
+
+    public function testTheSameUserAlwaysGetsTheSameAvatar(): void
+    {
+        $user = new User();
+        $user->setFullName('Matías Postulante');
+
+        $this->assertSame($user->getAvatarUrl(), $user->getAvatarUrl(), 'The avatar must be deterministic: no random colours on every render.');
+    }
+
+    public function testTheRequestedSizeIsHonoured(): void
+    {
+        $user = new User();
+        $user->setFullName('Matías Postulante');
+
+        $svg = $this->decodeAvatar($user->getAvatarUrl(64));
+
+        $this->assertStringContainsString('width="64"', $svg);
+        $this->assertStringContainsString('height="64"', $svg);
+    }
+}

@@ -472,38 +472,73 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    // --- Método para generar la URL del avatar ---
+    /**
+     * Avatars are generated locally, on purpose (HU-S03).
+     *
+     * The previous version pointed every <img> to
+     * https://avatar.iran.liara.run/public/{boy|girl}/?username=<RUT>, which sent
+     * a minor's national ID to a third-party service on every render and broke
+     * the image (502) whenever that service was down. This returns an inline SVG
+     * data URI built from the initials, so nothing leaves the server.
+     *
+     * The colour is derived from the name, not from the RUT or the id, so it is
+     * stable before the entity is persisted and never carries an identifier.
+     */
     public function getAvatarUrl(?int $size = 200): string
     {
-        $genderParam = $this->gender ?? 'M'; // Usar 'M' como predeterminado si no hay género
-        $identifier = $this->getRut() ?? $this->getId(); // Usar RUT o ID como identificador único
+        $size = $size ?? 200;
+        $initials = htmlspecialchars($this->avatarInitials(), \ENT_XML1 | \ENT_QUOTES, 'UTF-8');
+        $colour = $this->avatarColour();
+        $fontSize = (int) round($size * 0.4);
 
-        // Codificar el identificador para evitar problemas con caracteres especiales
-        $encodedIdentifier = urlencode($identifier);
+        $svg = sprintf(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%1$d" height="%1$d" viewBox="0 0 %1$d %1$d">'
+            .'<rect width="%1$d" height="%1$d" fill="%2$s"/>'
+            .'<text x="50%%" y="50%%" dy=".35em" text-anchor="middle" '
+            .'font-family="system-ui, -apple-system, Segoe UI, sans-serif" '
+            .'font-size="%3$d" fill="#ffffff">%4$s</text></svg>',
+            $size,
+            $colour,
+            $fontSize,
+            $initials,
+        );
 
-        // Construir la URL del avatar
-        $avatarUrl = 'https://avatar.iran.liara.run/public/';
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+    }
 
-        // Ajustar la URL según el género
-        switch (strtolower($genderParam)) {
-            case 'f':
-                $avatarUrl .= 'girl/';
-                break;
-            case 'm':
-                $avatarUrl .= 'boy/';
-                break;
-            default:
-                $avatarUrl .= 'girl/'; // O 'boy/' o un avatar neutro si es 'Otro' o 'Prefiero no decirlo'
-                break;
+    /**
+     * First letter of up to two name parts, reduced to letters so a hostile or
+     * malformed name cannot inject anything into the SVG.
+     */
+    private function avatarInitials(): string
+    {
+        $name = trim((string) $this->getFullName());
+        if ('' === $name) {
+            return '?';
         }
 
-        $avatarUrl .= "?username={$encodedIdentifier}";
-
-        if ($size) {
-            $avatarUrl .= "&size={$size}";
+        $letters = [];
+        foreach (preg_split('/\s+/u', $name) ?: [] as $part) {
+            $first = mb_substr($part, 0, 1, 'UTF-8');
+            if ('' !== $first && 1 === preg_match('/\p{L}/u', $first)) {
+                $letters[] = mb_strtoupper($first, 'UTF-8');
+            }
+            if (2 === count($letters)) {
+                break;
+            }
         }
 
-        return $avatarUrl;
+        return [] === $letters ? '?' : implode('', $letters);
+    }
+
+    /** Deterministic, accessible-on-white-text colours. */
+    private function avatarColour(): string
+    {
+        $palette = ['#4f46e5', '#0e7490', '#047857', '#b45309', '#b91c1c', '#6d28d9', '#0f766e', '#4d7c0f'];
+
+        $index = abs(crc32((string) $this->getFullName())) % count($palette);
+
+        return $palette[$index];
     }
     // --- Fin del método de avatar ---
 }

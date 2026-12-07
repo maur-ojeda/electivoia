@@ -122,7 +122,7 @@ ORDER BY COALESCE(s.averageGrade, 0) ASC
 
                     $em->flush();
 
-                    $this->addFlash('success', "¡Inscripción exitosa! Reemplazaste a {$lowestStudent->getEmail()}.");
+                    $this->addFlash('success', "¡Inscripción exitosa! Entraste a {$course->getName()}. El curso estaba lleno y tu promedio te dio prioridad.");
                 } else {
                     $this->addFlash('error', 'No hay cupo y tu promedio no es suficiente.');
                 }
