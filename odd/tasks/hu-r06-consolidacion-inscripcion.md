@@ -38,6 +38,17 @@ se elimina el controller (o se deja un redirect), no se mantiene una segunda cop
 + remitente Resend), `GuardianDashboardTest`, `AdminReportsTest`, `GeminiChatbotServiceToolCallTest`,
 y el mensaje de éxito ya corregido por HU-U04 en las dos rutas vivas.
 
+**S8 · La baja obedece las mismas reglas que el alta, salvo para admin.** Un alumno **no** puede
+darse de baja si `School::isEnrollmentOpen()` es `false` o si `Course::getEnrollmentDeadline()`
+venció: mismo criterio que S2. La única excepción es el camino administrativo (`ROLE_ADMIN`, bajo
+`/admin`), y debe ser **explícita y auditable**, nunca inferida por "quién llama". Razón del
+usuario, textual: el cierre del período existe para congelar listas, asignar recursos y evitar
+cupos fantasma — "un alumno se baja cuando ya nadie puede tomar ese lugar".
+
+Nota de estado: `StudentController::unenroll()` **ya** aplica esta regla hoy (`:390` período,
+`:396` deadline). S8 no cambia el comportamiento del alumno: lo **preserva** al mover la decisión
+al servicio, y le agrega el caso admin que hoy no existe en ningún lado.
+
 ## Evidencia del problema
 
 Cinco escritores, cinco comportamientos:
@@ -95,16 +106,17 @@ posterior (más limpio, toca reportes/export/seed) o se mantiene como caché esc
 
 | ID | Qué | Specs | Kaneo | Estado |
 |----|-----|-------|-------|--------|
-| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5 | #46 | **en progreso** (rama creada en `f8b97bf`, 0 commits) |
+| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5,S8 | #46 | **en progreso** — working tree con cambios sin commitear (`EnrollmentResult`, `EnrollmentReason`, `enroll()`, `withdraw()`); 17 tests, 1 falla (ver Kaneo #46) |
 | T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline | S1,S2,S5,S7 | #47 | pendiente |
 | T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | #49 | pendiente |
 | T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | #51 | pendiente |
-| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar | S1,S3 | #52 | pendiente |
+| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar; el bloqueo por período se **preserva** | S1,S3,S8 | #52 | pendiente |
 | T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | pendiente |
 | T7 | Comando `app:enrollments:recount` + test | S3 | #48 | pendiente |
+| T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | — | pendiente |
 | T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | pendiente |
 
-Dependencias: T2/T4/T5 dependen de T1; T3 de T2; T7 de T5+T6.
+Dependencias: T2/T4/T5/T9 dependen de T1; T3 de T2; T7 de T5+T6+T9.
 
 ## Tests que deben existir (RED antes del cambio)
 
@@ -116,6 +128,11 @@ Dependencias: T2/T4/T5 dependen de T1; T3 de T2; T7 de T5+T6.
 5. El `message` y el array completo del resultado no contienen el RUT ni el nombre del desplazado.
 6. `enrollment_enroll` deja de existir (404) o redirige; ningún template la referencia.
 7. Regresión: los 4 tests de `EnrollmentNotificationTest` siguen verdes.
+8. El alumno **no** puede darse de baja con el período del colegio cerrado (`PERIOD_CLOSED`) —
+   comportamiento actual de `unenroll()`, que ahora debe vivir en el servicio (S8).
+9. El alumno **no** puede darse de baja con el `enrollmentDeadline` vencido (`DEADLINE_PASSED`).
+10. El admin **sí** puede dar de baja con el período cerrado, y el contador baja igual (S8).
+11. Regresión: `unenroll()` como alumno sigue redirigiendo con flash de error en período cerrado.
 
 ## Verificación
 
@@ -158,3 +175,20 @@ CI success (run 17:11Z) y deploy disparado. La rama de trabajo
 el código: T1 está arrancado como rama, no como implementación. Kaneo reorganizado: #45 (epic) en
 In Progress, T1=#46 (In Progress), T2=#47, T3=#49, T4=#51, T5=#52, T6=#50, T7=#48, todas como
 subtask de #45.
+
+**L4 (2026-12-07, decisión de producto del usuario, textual):** "sí, bloquéala para el alumno (igual
+que el alta) y deja la excepción solo para admin. / En sistemas de inscripción, el cierre del
+período existe para congelar listas, asignar recursos y evitar cupos fantasma (un alumno se baja
+cuando ya nadie puede tomar ese lugar)." → Se agrega S8. El caso admin queda como excepción
+explícita (T9).
+
+**Corrección de L1/L2 (2026-12-07):** afirmé que `StudentController::unenroll()` no chequeaba el
+período. **Falso.** `src/Controller/StudentController.php:390` valida `isEnrollmentOpen()` y `:396`
+el deadline; lo que faltaba era descontar el contador. La decisión del usuario, entonces, preserva
+el comportamiento del alumno y sólo agrega el camino admin, que hoy no existe: el escritor #5
+(`Admin/EnrollmentCrudController:46 deleteEntity`) borra la fila y decrementa a mano, sin ninguna
+regla de período.
+
+**Hueco del plan detectado (2026-12-07):** la tabla de Evidencia lista **cinco** escritores pero las
+tareas cubrían cuatro. `Admin/EnrollmentCrudController` (escritor #5) no tenía tarea asignada; se
+agrega **T9**. Sin T9, S1 no se puede declarar cumplido.
