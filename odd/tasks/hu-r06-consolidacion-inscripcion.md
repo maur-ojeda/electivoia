@@ -303,3 +303,17 @@ por debajo de `currentEnrollment`.
    conflicto de versión devuelve resultado y no explota.
 
 Aceptación: suite completa verde, PHPStan 0, cs-fixer 0. Con eso el PM verifica y se pushea el lote.
+
+**L10 (2026-12-07, verificación de `aa666d2`):** pusheado, pero **T1 no está cerrado**. Está el
+código: cs-fixer 0/145, PHPStan 0, `maxCapacity` es `int`, `withdraw(..., bool $bypassPeriodCheck)`,
+lock en `withdraw()` (`:271`), `OptimisticLockException` en `enroll()` (`:238`). **No están los
+tests:** `aa666d2` sólo toca 4 líneas de un test existente, y la suite da **204 tests / 781
+assertions — idéntico** al commit previo. Ninguno de los cuatro comportamientos nuevos se ejecuta.
+
+Pendiente para cerrar de verdad:
+1. A1 completo: contador de `withdraw()` derivado de `count()` de filas, no de
+   `getCurrentEnrollment() - 1` (con contador en 0, la baja lo deja en −1 y el curso sigue figurando
+   disponible).
+2. A2 completo: `OptimisticLockException` también en `withdraw()`.
+3. Los 4 tests: baja bloqueada por período, por deadline, bypass admin con
+   `currentEnrollment == count()`, y conflicto de versión devolviendo resultado.
