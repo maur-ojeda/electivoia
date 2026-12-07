@@ -9,8 +9,8 @@ use App\Enum\EnrollmentReason;
 use App\Repository\CourseRepository;
 use App\Repository\EnrollmentRepository;
 use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
 
 class EnrollmentService
 {
@@ -235,6 +235,10 @@ class EnrollmentService
             $this->entityManager->rollback();
 
             return new EnrollmentResult(false, EnrollmentReason::NO_CAPACITY, 'Otro proceso está inscribiendo en este curso. Inténtalo de nuevo.', $course->getName());
+        } catch (\Doctrine\ORM\OptimisticLockException $e) {
+            $this->entityManager->rollback();
+
+            return new EnrollmentResult(false, EnrollmentReason::NO_CAPACITY, 'Conflicto de concurrencia. Inténtalo de nuevo.', $course->getName());
         } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException $e) {
             $this->entityManager->rollback();
 
@@ -242,15 +246,17 @@ class EnrollmentService
         }
     }
 
-    public function withdraw(User $student, Course $course): EnrollmentResult
+    public function withdraw(User $student, Course $course, bool $bypassPeriodCheck = false): EnrollmentResult
     {
-        $school = $student->getSchool();
-        if (null !== $school && !$school->isEnrollmentOpen()) {
-            return new EnrollmentResult(false, EnrollmentReason::PERIOD_CLOSED, 'El período de inscripción del colegio está cerrado.', $course->getName());
-        }
+        if (!$bypassPeriodCheck) {
+            $school = $student->getSchool();
+            if (null !== $school && !$school->isEnrollmentOpen()) {
+                return new EnrollmentResult(false, EnrollmentReason::PERIOD_CLOSED, 'El período de inscripción del colegio está cerrado.', $course->getName());
+            }
 
-        if ($course->getEnrollmentDeadline() && new \DateTimeImmutable() > $course->getEnrollmentDeadline()) {
-            return new EnrollmentResult(false, EnrollmentReason::DEADLINE_PASSED, 'La fecha límite de inscripción ya pasó. No es posible darse de baja.', $course->getName());
+            if ($course->getEnrollmentDeadline() && new \DateTimeImmutable() > $course->getEnrollmentDeadline()) {
+                return new EnrollmentResult(false, EnrollmentReason::DEADLINE_PASSED, 'La fecha límite de inscripción ya pasó. No es posible darse de baja.', $course->getName());
+            }
         }
 
         $enrollment = $this->enrollmentRepository->findOneBy(['student' => $student, 'course' => $course]);
@@ -258,9 +264,22 @@ class EnrollmentService
             return new EnrollmentResult(false, EnrollmentReason::NOT_ENROLLED, 'No estás inscrito en este curso.', $course->getName());
         }
 
-        $this->entityManager->remove($enrollment);
-        $course->setCurrentEnrollment($course->getCurrentEnrollment() - 1);
-        $this->entityManager->flush();
+        $this->entityManager->beginTransaction();
+        try {
+            $this->entityManager->createQuery('SELECT c FROM App\Entity\Course c WHERE c.id = :id')
+                ->setParameter('id', $course->getId())
+                ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+                ->getSingleResult();
+
+            $this->entityManager->remove($enrollment);
+            $course->setCurrentEnrollment($course->getCurrentEnrollment() - 1);
+            $this->entityManager->flush();
+            $this->entityManager->commit();
+        } catch (\Doctrine\ORM\PessimisticLockException $e) {
+            $this->entityManager->rollback();
+
+            return new EnrollmentResult(false, EnrollmentReason::NO_CAPACITY, 'Otro proceso está modificando este curso. Inténtalo de nuevo.', $course->getName());
+        }
 
         return new EnrollmentResult(true, EnrollmentReason::WITHDRAWN, 'Te has dado de baja del curso.', $course->getName());
     }

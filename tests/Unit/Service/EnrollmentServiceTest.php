@@ -410,7 +410,7 @@ class EnrollmentServiceTest extends TestCase
         $student->method('getSchool')->willReturn($school);
 
         $course = $this->createMock(Course::class);
-        $course->method('isActive')->willReturn(true);
+        $course->method('getId')->willReturn(1);
         $course->method('getEnrollmentDeadline')->willReturn(null);
         $course->method('getCurrentEnrollment')->willReturn(5);
         $course->method('getName')->willReturn('Filosofía');
@@ -428,6 +428,8 @@ class EnrollmentServiceTest extends TestCase
 
         $this->entityManager->expects($this->once())->method('remove')->with($enrollment);
         $this->entityManager->expects($this->once())->method('flush');
+
+        $this->mockQueryChain();
 
         $result = $this->service->withdraw($student, $course);
 
