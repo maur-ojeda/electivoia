@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\Enrollment;
 use App\Entity\User;
+use App\Service\EnrollmentService;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -31,6 +32,7 @@ class EnrollmentCrudController extends AbstractCrudController
         private AdminUrlGenerator $adminUrlGenerator,
         private RequestStack $requestStack,
         private RouterInterface $router,
+        private EnrollmentService $enrollmentService,
     ) {
     }
 
@@ -45,18 +47,24 @@ class EnrollmentCrudController extends AbstractCrudController
 
     public function deleteEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        if ($entityInstance instanceof Enrollment) {
-            $course = $entityInstance->getCourse();
-            if ($course) {
-                $current = $course->getCurrentEnrollment();
-                if ($current > 0) {
-                    $course->setCurrentEnrollment($current - 1);
-                    $entityManager->persist($course);
-                }
-            }
+        if (!$entityInstance instanceof Enrollment) {
+            parent::deleteEntity($entityManager, $entityInstance);
+
+            return;
         }
 
-        parent::deleteEntity($entityManager, $entityInstance);
+        $student = $entityInstance->getStudent();
+        $course = $entityInstance->getCourse();
+
+        if (null === $student || null === $course) {
+            parent::deleteEntity($entityManager, $entityInstance);
+
+            return;
+        }
+
+        // bypassPeriodCheck=true: admin puede dar de baja fuera del período (S8).
+        // withdraw() usa count()-based para el contador, cerrando el desvío acumulado.
+        $this->enrollmentService->withdraw($student, $course, true);
     }
 
     public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
