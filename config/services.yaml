@@ -39,5 +39,19 @@ services:
         arguments:
             $mailerFrom: '%mailer_from%'
 
+    # Injecting the mailer must not build the transport, because building it
+    # parses MAILER_DSN and throws on a malformed value -- which is how a typo
+    # in one environment variable once returned 500 on every page that touched
+    # the mailer. The locator keeps the real mailer one call away, so the DSN is
+    # parsed on send and a broken value can only break the message being sent.
+    App\Mailer\LazyMailer:
+        arguments:
+            $mailer: !service_locator
+                Symfony\Component\Mailer\MailerInterface: '@mailer.mailer'
+
+    # Replaces the framework alias (MailerInterface -> mailer.mailer). Loaded
+    # after the bundle configuration, so this one wins.
+    Symfony\Component\Mailer\MailerInterface: '@App\Mailer\LazyMailer'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
