@@ -107,12 +107,12 @@ posterior (más limpio, toca reportes/export/seed) o se mantiene como caché esc
 | ID | Qué | Specs | Kaneo | Estado |
 |----|-----|-------|-------|--------|
 | T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5,S8 | #46 | **en progreso** — working tree con cambios sin commitear (`EnrollmentResult`, `EnrollmentReason`, `enroll()`, `withdraw()`); 17 tests, 1 falla (ver Kaneo #46) |
-| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline | S1,S2,S5,S7 | #47 | pendiente |
+| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline. **Cambia datos:** hoy el camino del alumno NO escribe `currentEnrollment`; después de T2 sí (`count()+1`). Requiere T7 en el mismo deploy | S1,S2,S5,S7 | #47 | pendiente |
 | T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | #49 | pendiente |
 | T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | #51 | pendiente |
 | T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar; el bloqueo por período se **preserva** | S1,S3,S8 | #52 | pendiente |
 | T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | pendiente |
-| T7 | Comando `app:enrollments:recount` + test | S3 | #48 | pendiente |
+| T7 | Comando `app:enrollments:recount` + test. **Prerequisito del deploy de T2**, no del final | S3 | #48 | pendiente |
 | T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | #53 | pendiente |
 | T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | pendiente |
 
@@ -200,3 +200,25 @@ vez de relajar el assert, se armó el caso con inscritos de promedio mayor, así
 resultado real. **T1 no cierra todavía:** `enrollStudent()` sigue vivo (se borra en T4),
 `maxCapacity` nullable rompe el chequeo de cupo (`:176`, y el mismo defecto preexistente en `:289`),
 y `withdraw()` no toma lock ni cuenta filas (`setCurrentEnrollment(... - 1)`).
+
+**L6 (2026-12-07, hallazgo mayor al revisar T2):** el camino del alumno **nunca escribe**
+`Course.currentEnrollment`. Verificado: no hay trigger (las únicas migraciones con `TRIGGER` son de
+`messenger_messages`), los 3 subscribers no tocan `Course`, y `StudentController::enroll()` no llama
+a `setCurrentEnrollment`. Escritores reales hoy: `Admin/EnrollmentCrudController:53` (−1),
+`EnrollmentService::enrollStudent():297` (+1, sólo chatbot), seeds, y el nuevo `enroll()`.
+
+Consecuencias (todas verificadas leyendo el código):
+- `CourseRepository::findAvailableForStudent()` `:43` filtra `c.currentEnrollment < c.maxCapacity`:
+  un curso lleno de alumnos reales **sigue apareciendo como disponible**. Ése —y no un borde— es el
+  mecanismo de sobrecupo.
+- `EnrollmentService::getAvailableCourses()` `:63` muestra `0/25` en cursos con 25 inscriptos.
+- `TeacherController:412` permite bajar la capacidad por debajo de la inscripción real.
+
+Por eso **T2 no es un refactor**: es el cambio que hace que el contador empiece a decir la verdad en
+el camino principal, y por eso arrastra comportamiento visible (`findAvailableForStudent` empieza a
+ocultar cursos realmente llenos) y necesita **T7 en el mismo deploy**.
+
+**Corrección de B2 (2026-12-07):** `Course::$maxCapacity` es `#[ORM\Column] private ?int` y la
+migración crea `max_capacity INT NOT NULL`. El `null` **no puede venir de la base**: es un problema
+de tipos, no un bug vivo. Baja de bloqueante a deuda de tipado (que PHPStan no ve porque las
+comparaciones aceptan `null`).
