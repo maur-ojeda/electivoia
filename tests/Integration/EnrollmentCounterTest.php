@@ -77,6 +77,38 @@ class EnrollmentCounterTest extends WebTestCase
         $this->assertSame(1, $refreshed->getCurrentEnrollment(), 'T2: currentEnrollment debe ser 1 tras inscripción por alumno');
     }
 
+    public function testUnenrollDecrementsCurrentEnrollmentCounter(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $school->setEnrollmentStart(null);
+        $school->setEnrollmentEnd(null);
+        $this->em->flush();
+
+        $student = $this->createStudent($school, 'alumno.unenroll-contador', 'Alumno Unenroll', 5.5);
+        $course = $this->createCourse($school, 'ZZ Unenroll Counter Curso', 30);
+
+        // Pre-enroll via service so currentEnrollment starts at 1
+        $enrollment = new \App\Entity\Enrollment();
+        $enrollment->setStudent($student);
+        $enrollment->setCourse($course);
+        $enrollment->setEnrolledAt(new \DateTime());
+        $this->em->persist($enrollment);
+        $course->setCurrentEnrollment(1);
+        $this->em->flush();
+
+        $this->assertSame(1, $course->getCurrentEnrollment(), 'precondición: contador en 1');
+
+        $this->client->loginUser($student, 'main');
+        $this->client->request('POST', '/student/unenroll/'.$course->getId());
+
+        $this->assertResponseRedirects('/student/courses');
+
+        $this->em->clear();
+        $refreshed = $this->em->find(Course::class, $course->getId());
+        $this->assertNotNull($refreshed);
+        $this->assertSame(0, $refreshed->getCurrentEnrollment(), 'T5: currentEnrollment debe ser 0 tras baja por alumno');
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private function purgeTestUsers(): void

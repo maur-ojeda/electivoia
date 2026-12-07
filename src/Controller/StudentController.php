@@ -289,39 +289,13 @@ class StudentController extends AbstractController
     #[Route('/unenroll/{id}', name: 'unenroll', methods: ['POST'])]
     #[IsGranted('ROLE_STUDENT')]
     #[IsGranted('SAME_SCHOOL', subject: 'course')]
-    public function unenroll(Course $course, EntityManagerInterface $em): Response
+    public function unenroll(Course $course): Response
     {
+        /** @var \App\Entity\User $student */
         $student = $this->getUser();
+        $result = $this->enrollmentService->withdraw($student, $course);
 
-        // HU-16: Check school-wide enrollment period
-        $school = $this->tenantContext->getCurrentSchool();
-        if (null !== $school && !$school->isEnrollmentOpen()) {
-            $this->addFlash('error', 'El período de inscripción del colegio está cerrado.');
-
-            return $this->redirectToRoute('student_courses');
-        }
-
-        // HU-4: Check enrollment deadline
-        if ($course->getEnrollmentDeadline() && new \DateTimeImmutable() > $course->getEnrollmentDeadline()) {
-            $this->addFlash('error', 'La fecha límite de inscripción ya pasó. No es posible darse de baja.');
-
-            return $this->redirectToRoute('student_courses');
-        }
-
-        $enrollment = $em->getRepository(Enrollment::class)->findOneBy([
-            'student' => $student,
-            'course' => $course,
-        ]);
-
-        if (!$enrollment) {
-            $this->addFlash('error', 'No estás inscrito en este curso.');
-
-            return $this->redirectToRoute('student_courses');
-        }
-
-        $em->remove($enrollment);
-        $em->flush();
-        $this->addFlash('success', 'Te has dado de baja del curso.');
+        $this->addFlash($result->success ? 'success' : 'error', $result->message);
 
         return $this->redirectToRoute('student_courses');
     }
