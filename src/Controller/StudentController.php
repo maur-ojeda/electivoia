@@ -7,11 +7,10 @@ use App\Entity\Course;
 use App\Entity\CourseCategory;
 use App\Entity\Enrollment;
 use App\Entity\InterestProfile;
+use App\Enum\EnrollmentReason;
 use App\Service\EnrollmentService;
-use App\Service\NotificationService;
 use App\Service\RecommendationService;
 use App\Service\TenantContext;
-use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +24,6 @@ class StudentController extends AbstractController
 {
     public function __construct(
         private EnrollmentService $enrollmentService,
-        private NotificationService $notificationService,
         private TenantContext $tenantContext,
     ) {
     }
@@ -195,107 +193,18 @@ class StudentController extends AbstractController
 
     #[Route('/enroll/{id}', name: 'enroll', methods: ['POST'])]
     #[IsGranted('SAME_SCHOOL', subject: 'course')]
-    public function enroll(Course $course, EntityManagerInterface $em): Response
+    public function enroll(Course $course): Response
     {
+        /** @var \App\Entity\User $student */
         $student = $this->getUser();
-        $now = new \DateTimeImmutable();
+        $result = $this->enrollmentService->enroll($student, $course);
 
-        // HU-16: Check school-wide enrollment period
-        $school = $this->tenantContext->getCurrentSchool();
-        if (null !== $school && !$school->isEnrollmentOpen()) {
-            $this->addFlash('error', 'El período de inscripción del colegio está cerrado.');
-
-            return $this->redirectToRoute('student_courses');
-        }
-
-        if ($course->getEnrollmentDeadline() && $now > $course->getEnrollmentDeadline()) {
-            $this->addFlash('error', 'La inscripción para este curso ya está cerrada.');
-
-            return $this->redirectToRoute('student_courses');
-        }
-
-        try {
-            $em->beginTransaction();
-
-            // Pessimistic lock on the course row to prevent race conditions
-            // on capacity checks during concurrent enrollments.
-            $em->createQuery('SELECT c FROM App\Entity\Course c WHERE c.id = :id')
-                ->setParameter('id', $course->getId())
-                ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-                ->getSingleResult();
-
-            $existing = $em->getRepository(Enrollment::class)->findOneBy([
-                'student' => $student,
-                'course' => $course,
-            ]);
-            if ($existing) {
-                $em->rollback();
-                $this->addFlash('warning', 'Ya estás inscrito en este curso.');
-
-                return $this->redirectToRoute('student_courses');
-            }
-
-            $currentCount = $em->getRepository(Enrollment::class)->count(['course' => $course]);
-            if ($currentCount < $course->getMaxCapacity()) {
-                $enrollment = new Enrollment();
-                $enrollment->setStudent($student);
-                $enrollment->setCourse($course);
-                $enrollment->setEnrolledAt(new \DateTime());
-                $em->persist($enrollment);
-                $em->flush();
-                $em->commit();
-                $this->notificationService->sendEnrollmentConfirmation($student, $course);
-                $this->addFlash('success', '¡Inscripción exitosa!');
-            } else {
-                $studentGrade = $student->getAverageGrade();
-                if (null === $studentGrade) {
-                    $em->rollback();
-                    $this->addFlash('error', 'No puedes inscribirte sin promedio registrado.');
-
-                    return $this->redirectToRoute('student_courses');
-                }
-
-                $lowestEnrollment = $em->createQuery('
-                    SELECT e FROM App\Entity\Enrollment e
-                    JOIN e.student s
-                    WHERE e.course = :course
-                    ORDER BY CASE WHEN s.averageGrade IS NULL THEN 0 ELSE s.averageGrade END ASC
-                ')
-                    ->setParameter('course', $course)
-                    ->setMaxResults(1)
-                    ->getOneOrNullResult();
-
-                if ($lowestEnrollment) {
-                    $lowestStudent = $lowestEnrollment->getStudent();
-                    $lowestGrade = $lowestStudent->getAverageGrade() ?? 0;
-                    if ($studentGrade > $lowestGrade) {
-                        $em->remove($lowestEnrollment);
-                        $newEnrollment = new Enrollment();
-                        $newEnrollment->setStudent($student);
-                        $newEnrollment->setCourse($course);
-                        $newEnrollment->setEnrolledAt(new \DateTime());
-                        $em->persist($newEnrollment);
-                        $em->flush();
-                        $em->commit();
-                        $this->notificationService->sendEnrollmentConfirmation($student, $course);
-                        $this->notificationService->sendEnrollmentDisplaced($lowestStudent, $student, $course);
-                        $this->addFlash('success', "¡Inscripción exitosa! Entraste a {$course->getName()}. El curso estaba lleno y tu promedio te dio prioridad.");
-                    } else {
-                        $em->rollback();
-                        $this->addFlash('error', 'No hay cupo y tu promedio no es suficiente.');
-                    }
-                } else {
-                    $em->rollback();
-                    $this->addFlash('error', 'Error al verificar prioridad.');
-                }
-            }
-        } catch (\Doctrine\ORM\PessimisticLockException $e) {
-            $em->rollback();
-            $this->addFlash('error', 'Otro proceso está inscribiendo en este curso. Inténtalo de nuevo.');
-        } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException $e) {
-            $em->rollback();
-            $this->addFlash('error', 'Ya estás inscrito en este curso (detectado concurrentemente).');
-        }
+        $flashType = match (true) {
+            $result->success => 'success',
+            EnrollmentReason::ALREADY_ENROLLED === $result->reason => 'warning',
+            default => 'error',
+        };
+        $this->addFlash($flashType, $result->message);
 
         return $this->redirectToRoute('student_courses');
     }
