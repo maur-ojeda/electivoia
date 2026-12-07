@@ -5,10 +5,13 @@ namespace App\Tests\Unit\Service;
 use App\Entity\Course;
 use App\Entity\CourseCategory;
 use App\Entity\Enrollment;
+use App\Entity\School;
 use App\Entity\User;
+use App\Enum\EnrollmentReason;
 use App\Repository\CourseRepository;
 use App\Repository\EnrollmentRepository;
 use App\Repository\UserRepository;
+use App\Service\EnrollmentResult;
 use App\Service\EnrollmentService;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -303,5 +306,183 @@ class EnrollmentServiceTest extends TestCase
             ->willReturn(null);
 
         $this->assertFalse($this->service->isEnrolled($student, $course));
+    }
+
+    // --- enroll() RED tests (T1) ---
+
+    private function createSchool(bool $enrollmentOpen = true): School
+    {
+        $school = $this->createMock(School::class);
+        $school->method('isEnrollmentOpen')->willReturn($enrollmentOpen);
+
+        return $school;
+    }
+
+    private function mockQueryChain(): void
+    {
+        $query = $this->createMock(\Doctrine\ORM\Query::class);
+        $query->method('setParameter')->willReturnSelf();
+        $query->method('setLockMode')->willReturnSelf();
+        $query->method('getSingleResult')->willReturn(null);
+        $this->entityManager->method('createQuery')->willReturn($query);
+    }
+
+    public function testEnrollFailsWhenSchoolPeriodClosed(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: false);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createCourse(isActive: true);
+
+        $result = $this->service->enroll($student, $course);
+
+        $this->assertInstanceOf(EnrollmentResult::class, $result);
+        $this->assertFalse($result->success);
+        $this->assertSame(EnrollmentReason::PERIOD_CLOSED, $result->reason);
+    }
+
+    public function testEnrollFailsWhenCourseDeadlinePassed(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: true);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createMock(Course::class);
+        $course->method('isActive')->willReturn(true);
+        $course->method('getEnrollmentDeadline')->willReturn(new \DateTimeImmutable('-1 day'));
+        $course->method('getName')->willReturn('Filosofía');
+
+        $result = $this->service->enroll($student, $course);
+
+        $this->assertFalse($result->success);
+        $this->assertSame(EnrollmentReason::DEADLINE_PASSED, $result->reason);
+    }
+
+    public function testEnrollRejectsWhenFilledByBulkLoad(): void
+    {
+        // Contador desincronizado: currentEnrollment dice 0, pero count() de filas dice 30
+        $school = $this->createSchool(enrollmentOpen: true);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+        $student->method('getAverageGrade')->willReturn(5.5); // tiene promedio pero no desplaza a nadie
+
+        $course = $this->createMock(Course::class);
+        $course->method('getId')->willReturn(1);
+        $course->method('isActive')->willReturn(true);
+        $course->method('getEnrollmentDeadline')->willReturn(null);
+        $course->method('getCurrentEnrollment')->willReturn(0); // contador viejo
+        $course->method('getMaxCapacity')->willReturn(30);
+        $course->method('getName')->willReturn('Filosofía');
+
+        $this->enrollmentRepository
+            ->method('findOneBy')
+            ->willReturn(null);
+
+        // count() de filas devuelve 30 → lleno
+        $this->enrollmentRepository
+            ->method('count')
+            ->with(['course' => $course])
+            ->willReturn(30);
+
+        // Todos los inscritos tienen promedio mayor → el estudiante no puede desplazar a nadie
+        $topStudent = $this->createMock(User::class);
+        $topStudent->method('getAverageGrade')->willReturn(6.9);
+        $topEnrollment = $this->createMock(Enrollment::class);
+        $topEnrollment->method('getStudent')->willReturn($topStudent);
+
+        $this->enrollmentRepository
+            ->method('findEnrollmentsByCourseOrderedByGradeAsc')
+            ->willReturn([$topEnrollment]);
+
+        $this->mockQueryChain();
+
+        $result = $this->service->enroll($student, $course);
+
+        $this->assertFalse($result->success);
+        $this->assertSame(EnrollmentReason::NO_CAPACITY, $result->reason);
+    }
+
+    public function testWithdrawDecrementsCurrentEnrollment(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: true);
+        $student = $this->createMock(User::class);
+        $student->method('getSchool')->willReturn($school);
+
+        $course = $this->createMock(Course::class);
+        $course->method('isActive')->willReturn(true);
+        $course->method('getEnrollmentDeadline')->willReturn(null);
+        $course->method('getCurrentEnrollment')->willReturn(5);
+        $course->method('getName')->willReturn('Filosofía');
+
+        $enrollment = new Enrollment();
+
+        $this->enrollmentRepository
+            ->method('findOneBy')
+            ->with(['student' => $student, 'course' => $course])
+            ->willReturn($enrollment);
+
+        $course->expects($this->once())
+            ->method('setCurrentEnrollment')
+            ->with(4);
+
+        $this->entityManager->expects($this->once())->method('remove')->with($enrollment);
+        $this->entityManager->expects($this->once())->method('flush');
+
+        $result = $this->service->withdraw($student, $course);
+
+        $this->assertTrue($result->success);
+        $this->assertSame(EnrollmentReason::WITHDRAWN, $result->reason);
+    }
+
+    public function testEnrollResultDoesNotExposeDisplacedIdentity(): void
+    {
+        $school = $this->createSchool(enrollmentOpen: true);
+
+        $displacedStudent = $this->createMock(User::class);
+        $displacedStudent->method('getAverageGrade')->willReturn(4.0);
+        $displacedStudent->method('getUserIdentifier')->willReturn('12345678-9');
+        $displacedStudent->method('getFullName')->willReturn('Juan Pérez');
+
+        $newStudent = $this->createMock(User::class);
+        $newStudent->method('getSchool')->willReturn($school);
+        $newStudent->method('getAverageGrade')->willReturn(6.5);
+
+        $displacedEnrollment = $this->createMock(Enrollment::class);
+        $displacedEnrollment->method('getStudent')->willReturn($displacedStudent);
+
+        $course = $this->createMock(Course::class);
+        $course->method('getId')->willReturn(1);
+        $course->method('isActive')->willReturn(true);
+        $course->method('getEnrollmentDeadline')->willReturn(null);
+        $course->method('getCurrentEnrollment')->willReturn(30);
+        $course->method('getMaxCapacity')->willReturn(30);
+        $course->method('getName')->willReturn('Filosofía');
+
+        $this->enrollmentRepository
+            ->method('findOneBy')
+            ->with(['student' => $newStudent, 'course' => $course])
+            ->willReturn(null);
+
+        $this->enrollmentRepository
+            ->method('count')
+            ->with(['course' => $course])
+            ->willReturn(30);
+
+        $this->enrollmentRepository
+            ->method('findEnrollmentsByCourseOrderedByGradeAsc')
+            ->willReturn([$displacedEnrollment]);
+
+        $this->mockQueryChain();
+
+        $result = $this->service->enroll($newStudent, $course);
+
+        $this->assertTrue($result->success);
+        $this->assertSame(EnrollmentReason::DISPLACED_OTHER, $result->reason);
+
+        // El mensaje no debe contener el RUT ni el nombre del desplazado
+        $this->assertStringNotContainsString('12345678-9', $result->message);
+        $this->assertStringNotContainsString('Juan Pérez', $result->message);
+        $this->assertStringNotContainsString('12345678-9', $result->courseName);
     }
 }
