@@ -67,18 +67,6 @@ parameters:
 			path: src/Controller/ChatbotController.php
 
 		-
-			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getAverageGrade\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/EnrollmentController.php
-
-		-
-			message: '#^Parameter \#1 \$student of method App\\Entity\\Enrollment\:\:setStudent\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Controller/EnrollmentController.php
-
-		-
 			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getGuardianStudents\(\)\.$#'
 			identifier: method.notFound
 			count: 1

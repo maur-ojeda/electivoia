@@ -2,8 +2,10 @@
 
 namespace App\Tests\Unit\Service;
 
+use App\Service\EnrollmentResult;
 use App\Entity\Course;
 use App\Entity\User;
+use App\Enum\EnrollmentReason;
 use App\Repository\CourseRepository;
 use App\Service\EnrollmentService;
 use App\Service\GeminiChatbotService;
@@ -284,7 +286,7 @@ class GeminiChatbotServiceToolCallTest extends TestCase
                 'enrolled' => false, 'can_enroll' => true, 'enrollment_message' => '',
             ]);
 
-        $this->enrollmentService->expects($this->never())->method('enrollStudent');
+        $this->enrollmentService->expects($this->never())->method('enroll');
 
         $this->setupStreamSequence([
             ['type' => 'tool', 'name' => 'enroll_in_course', 'args' => ['course_id' => 1]],
@@ -305,9 +307,9 @@ class GeminiChatbotServiceToolCallTest extends TestCase
         $this->courseRepository->expects($this->atLeastOnce())->method('find')->with(1)->willReturn($course);
         $this->enrollmentService
             ->expects($this->once())
-            ->method('enrollStudent')
+            ->method('enroll')
             ->with($user, $course)
-            ->willReturn(['success' => true, 'message' => 'Inscripción exitosa.']);
+            ->willReturn(new EnrollmentResult(true, EnrollmentReason::ENROLLED, 'Inscripción exitosa.', $course->getName()));
 
         $this->setupStreamSequence([
             ['type' => 'tool', 'name' => 'confirm_enrollment', 'args' => ['course_id' => 1]],
@@ -326,8 +328,8 @@ class GeminiChatbotServiceToolCallTest extends TestCase
         $course = $this->createCourse(currentEnrollment: 25, maxCapacity: 25);
 
         $this->courseRepository->method('find')->with(1)->willReturn($course);
-        $this->enrollmentService->method('enrollStudent')->with($user, $course)
-            ->willReturn(['success' => false, 'message' => 'No hay cupo disponible.']);
+        $this->enrollmentService->method('enroll')->with($user, $course)
+            ->willReturn(new EnrollmentResult(false, EnrollmentReason::NO_CAPACITY, 'No hay cupo disponible.', $course->getName()));
 
         $this->setupStreamSequence([
             ['type' => 'tool', 'name' => 'confirm_enrollment', 'args' => ['course_id' => 1]],
@@ -345,7 +347,7 @@ class GeminiChatbotServiceToolCallTest extends TestCase
         $user = $this->createUser();
 
         $this->courseRepository->method('find')->with(999)->willReturn(null);
-        $this->enrollmentService->expects($this->never())->method('enrollStudent');
+        $this->enrollmentService->expects($this->never())->method('enroll');
 
         $this->setupStreamSequence([
             ['type' => 'tool', 'name' => 'confirm_enrollment', 'args' => ['course_id' => 999]],

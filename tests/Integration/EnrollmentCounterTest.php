@@ -41,6 +41,12 @@ class EnrollmentCounterTest extends WebTestCase
             if (null === $entity->getId()) {
                 continue;
             }
+            // Delete course enrollments (may include seed students enrolled by bulk tests)
+            if ($entity instanceof Course) {
+                $this->em->createQuery('DELETE FROM App\Entity\Enrollment e WHERE e.course = :course')
+                    ->setParameter('course', $entity->getId())
+                    ->execute();
+            }
             $refreshed = $this->em->find($entity::class, $entity->getId());
             if (null !== $refreshed) {
                 $this->em->remove($refreshed);
@@ -77,6 +83,70 @@ class EnrollmentCounterTest extends WebTestCase
         $this->assertSame(1, $refreshed->getCurrentEnrollment(), 'T2: currentEnrollment debe ser 1 tras inscripción por alumno');
     }
 
+    public function testUnenrollDecrementsCurrentEnrollmentCounter(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $school->setEnrollmentStart(null);
+        $school->setEnrollmentEnd(null);
+        $this->em->flush();
+
+        $student = $this->createStudent($school, 'alumno.unenroll-contador', 'Alumno Unenroll', 5.5);
+        $course = $this->createCourse($school, 'ZZ Unenroll Counter Curso', 30);
+
+        // Pre-enroll via service so currentEnrollment starts at 1
+        $enrollment = new \App\Entity\Enrollment();
+        $enrollment->setStudent($student);
+        $enrollment->setCourse($course);
+        $enrollment->setEnrolledAt(new \DateTime());
+        $this->em->persist($enrollment);
+        $course->setCurrentEnrollment(1);
+        $this->em->flush();
+
+        $this->assertSame(1, $course->getCurrentEnrollment(), 'precondición: contador en 1');
+
+        $this->client->loginUser($student, 'main');
+        $this->client->request('POST', '/student/unenroll/'.$course->getId());
+
+        $this->assertResponseRedirects('/student/courses');
+
+        $this->em->clear();
+        $refreshed = $this->em->find(Course::class, $course->getId());
+        $this->assertNotNull($refreshed);
+        $this->assertSame(0, $refreshed->getCurrentEnrollment(), 'T5: currentEnrollment debe ser 0 tras baja por alumno');
+    }
+
+    public function testBulkEnrollWritesCurrentEnrollmentCounter(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $school->setEnrollmentStart(null);
+        $school->setEnrollmentEnd(null);
+        $this->em->flush();
+
+        $admin = $this->createAdmin($school, 'admin.bulk-counter');
+        $this->createStudent($school, 'bulk-s1', 'Bulk Alumno 1', 6.0);
+        $this->createStudent($school, 'bulk-s2', 'Bulk Alumno 2', 5.5);
+        $course = $this->createCourse($school, 'ZZ Bulk Counter Curso', 30);
+
+        $this->assertSame(0, $course->getCurrentEnrollment(), 'precondición: contador en 0');
+
+        $this->client->loginUser($admin, 'main');
+        $this->client->request('POST', '/admin/enrollments/bulk', [
+            'course_id' => $course->getId(),
+            'grade' => '4M',
+        ]);
+
+        $this->assertResponseIsSuccessful();
+
+        $this->em->clear();
+        $refreshed = $this->em->find(Course::class, $course->getId());
+        $this->assertNotNull($refreshed);
+
+        // The counter must converge with the actual enrollment count
+        $actualCount = $this->em->getRepository(\App\Entity\Enrollment::class)->count(['course' => $refreshed]);
+        $this->assertGreaterThan(0, $actualCount, 'debe haber al menos un inscrito (los 2 creados)');
+        $this->assertSame($actualCount, $refreshed->getCurrentEnrollment(), 'T6: currentEnrollment debe coincidir con inscripciones reales tras bulk');
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private function purgeTestUsers(): void
@@ -95,6 +165,29 @@ class EnrollmentCounterTest extends WebTestCase
         $this->em->createQuery('DELETE FROM App\Entity\User u WHERE u.email LIKE :pattern')
             ->setParameter('pattern', '%'.self::EMAIL_SUFFIX)
             ->execute();
+    }
+
+    private function createAdmin(School $school, string $prefix): User
+    {
+        $user = new User();
+        $user->setEmail($prefix.self::EMAIL_SUFFIX);
+        $user->setRoles(['ROLE_ADMIN']);
+        $user->setSchool($school);
+        $user->setActive(true);
+        $user->setGrade(null);
+        $user->setFullName('Admin Test');
+        $n = abs(crc32($prefix)) % 900 + 100;
+        $user->setRut("88.000.{$n}-".($n % 9 + 1));
+
+        /** @var \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface $hasher */
+        $hasher = static::getContainer()->get('security.user_password_hasher');
+        $user->setPassword($hasher->hashPassword($user, 'Test1234!'));
+
+        $this->em->persist($user);
+        $this->em->flush();
+        $this->entitiesToDelete[] = $user;
+
+        return $user;
     }
 
     private function createStudent(School $school, string $prefix, string $fullName, float $average): User

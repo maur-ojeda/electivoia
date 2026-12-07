@@ -363,3 +363,21 @@ reciban un nuevo movimiento sigue mostrando `0/25` y sigue figurando disponible 
 `findAvailableForStudent`. Mergear T2 a main y deployar ahora **no corrompe datos** (el conteo interno
 de `enroll()` rechaza por filas reales), pero deja el catálogo mintiendo hasta T7 — exactamente el
 escenario que el rollout acordado quería evitar.
+
+**L13 (2026-12-07, deploy a main + homelab):** **T1+T2 deployados a producción.**
+
+- Merge `--no-ff` `e3af6e1` (`feat/hu-r06-consolidacion-inscripcion` → `main`), pusheado
+  (`f8b97bf..e3af6e1`). Rama de feature sincronizada (`33aa584`).
+- CI run `47897962766`: Tests / PHPStan / CS / **Deploy to Dokploy** → todos **success**.
+- Dokploy deployment `liQ-sdUUNwjGm9_2OzdH3` = **done**, commit `e3af6e1`. Sitio responde
+  (`electivoia.mojeda.site` → HTTP 301, 0.38s).
+- **T2 live:** el camino del alumno ya escribe `currentEnrollment` (vía `count()`).
+
+**Corrección de framing (L12):** T7 **no** es prerequisito del deploy. `enroll()`/`withdraw()` no
+referencian `recount`; T2 no depende de T7 en código. T7 es el **backfill** que debe correr **después**
+del deploy para reparar el backlog de cursos sin movimiento nuevo.
+
+**Pendiente inmediato:** construir **T7** (`app:enrollments:recount`) y correrlo; hasta entonces los
+cursos que no reciban un alta/baja siguen mostrando `0/25` y siguen apareciendo disponibles. No hay
+corrupción de datos (el rechazo usa `count()` de filas reales), pero el catálogo miente para esos
+cursos.

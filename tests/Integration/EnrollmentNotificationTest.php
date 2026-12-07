@@ -92,9 +92,9 @@ class EnrollmentNotificationTest extends WebTestCase
         $student = $this->createStudent($school, 'alumno.confirmacion');
         $course = $this->createCourse($school, self::NAME_PREFIX.'Curso Con Cupo', 30);
 
-        $result = $this->service()->enrollStudent($student, $course);
+        $result = $this->service()->enroll($student, $course);
 
-        $this->assertTrue($result['success'], 'The enrollment must succeed when the course has seats.');
+        $this->assertTrue($result->success, 'The enrollment must succeed when the course has seats.');
         $this->assertEmailCount(1, null, 'Issue #19: enrolling must actually send one confirmation email.');
 
         $sent = $this->sentEmails();
@@ -115,9 +115,9 @@ class EnrollmentNotificationTest extends WebTestCase
         $course = $this->createCourse($school, self::NAME_PREFIX.'Curso Lleno', 1);
         $this->enrollExisting($low, $course);
 
-        $result = $this->service()->enrollStudent($high, $course);
+        $result = $this->service()->enroll($high, $course);
 
-        $this->assertTrue($result['success'], 'A student with a higher average must take the seat of a full course.');
+        $this->assertTrue($result->success, 'A student with a higher average must take the seat of a full course.');
         $this->assertEmailCount(2, null, 'Issue #19: the displaced student and the new student must both be notified.');
 
         $sent = $this->sentEmails();
@@ -143,7 +143,7 @@ class EnrollmentNotificationTest extends WebTestCase
         $student = $this->createStudent($school, 'alumno.remitente');
         $course = $this->createCourse($school, self::NAME_PREFIX.'Curso Remitente', 30);
 
-        $this->service()->enrollStudent($student, $course);
+        $this->service()->enroll($student, $course);
 
         $this->assertEmailCount(1);
         $sent = $this->sentEmails();

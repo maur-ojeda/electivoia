@@ -138,6 +138,7 @@ class AdminBulkEnrollController extends AbstractController
                     ++$currentCount;
                 }
 
+                $course->setCurrentEnrollment($currentCount);
                 $em->flush();
                 $em->commit();
             } catch (\Doctrine\ORM\PessimisticLockException $e) {

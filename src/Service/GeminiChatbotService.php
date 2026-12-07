@@ -389,9 +389,9 @@ class GeminiChatbotService
                         return ['success' => false, 'message' => 'Curso no encontrado.'];
                     }
 
-                    $result = $this->enrollmentService->enrollStudent($this->currentUser, $course);
+                    $result = $this->enrollmentService->enroll($this->currentUser, $course);
 
-                    if ($result['success']) {
+                    if ($result->success) {
                         return [
                             'success' => true,
                             'message' => "¡Te inscribiste exitosamente en {$course->getName()}!",
@@ -400,7 +400,7 @@ class GeminiChatbotService
 
                     return [
                         'success' => false,
-                        'message' => $result['message'],
+                        'message' => $result->message,
                     ];
 
                 default:
