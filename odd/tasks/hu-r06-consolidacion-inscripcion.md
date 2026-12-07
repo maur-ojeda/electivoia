@@ -106,15 +106,15 @@ posterior (más limpio, toca reportes/export/seed) o se mantiene como caché esc
 
 | ID | Qué | Specs | Kaneo | Estado |
 |----|-----|-------|-------|--------|
-| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5,S8 | #46 | **en progreso** — working tree con cambios sin commitear (`EnrollmentResult`, `EnrollmentReason`, `enroll()`, `withdraw()`); 17 tests, 1 falla (ver Kaneo #46) |
-| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline. **Cambia datos:** hoy el camino del alumno NO escribe `currentEnrollment`; después de T2 sí (`count()+1`). Requiere T7 en el mismo deploy | S1,S2,S5,S7 | #47 | pendiente |
-| T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | #49 | pendiente |
-| T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | #51 | pendiente |
-| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar; el bloqueo por período se **preserva** | S1,S3,S8 | #52 | pendiente |
-| T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | pendiente |
-| T7 | Comando `app:enrollments:recount` + test. **Se ejecuta inmediatamente DESPUÉS de que T2 esté live en todos los workers**, nunca antes | S3 | #48 | pendiente |
-| T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | #53 | pendiente |
-| T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | pendiente |
+| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5,S8 | #46 | **hecho** — commit en PR #33 (mergeado 2026-12-07) |
+| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline. **Cambia datos:** hoy el camino del alumno NO escribe `currentEnrollment`; después de T2 sí (`count()+1`). Requiere T7 en el mismo deploy | S1,S2,S5,S7 | #47 | **hecho** — commit en PR #33 |
+| T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | #49 | **hecho** — commit en PR #33 |
+| T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | #51 | **hecho** — commit en PR #33 |
+| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar; el bloqueo por período se **preserva** | S1,S3,S8 | #52 | **hecho** — commit en PR #33 |
+| T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | **hecho** — commit en PR #33 |
+| T7 | Comando `app:enrollments:recount` + test. **Se ejecuta inmediatamente DESPUÉS de que T2 esté live en todos los workers**, nunca antes | S3 | #48 | **hecho** — commit en PR #33; ejecutado en prod: 0 correcciones (contadores ya correctos) |
+| T9 | `Admin/EnrollmentCrudController` (escritor #5) delega en `withdraw()` con el bypass admin **explícito** en lugar de mutar el contador a mano | S1,S3,S8 | #53 | **hecho** — commit ce30026 en main (2026-12-07) |
+| T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | **hecho** — este commit |
 
 Dependencias: T2/T4/T5/T9 dependen de T1; T3 de T2; T7 de T5+T6+T9.
 
@@ -381,3 +381,12 @@ del deploy para reparar el backlog de cursos sin movimiento nuevo.
 cursos que no reciban un alta/baja siguen mostrando `0/25` y siguen apareciendo disponibles. No hay
 corrupción de datos (el rechazo usa `count()` de filas reales), pero el catálogo miente para esos
 cursos.
+
+**L13 (2026-12-07, cierre de HU-R06):** T9 completo — `Admin/EnrollmentCrudController::deleteEntity()`
+delega en `EnrollmentService::withdraw(bypassPeriodCheck=true)` (commit ce30026, main). Cierra el
+último escritor sin consolidar. `app:enrollments:recount` corrió en prod: 0 correcciones (todos los
+contadores ya estaban en sync gracias a T1-T7).
+
+**HU-R06 completa.** Los cinco escritores del flujo de inscripción ahora delegan en
+`EnrollmentService::enroll()`/`withdraw()`. Estado final: 214 tests / 818 assertions OK, PHPStan 0
+errores.
