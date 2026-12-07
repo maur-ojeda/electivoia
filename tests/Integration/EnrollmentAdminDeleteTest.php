@@ -92,6 +92,7 @@ class EnrollmentAdminDeleteTest extends KernelTestCase
     public function testAdminDeleteBypassesPeriodCheckAndDecrementsCounter(): void
     {
         $school = $this->getSchool('liceo-ficticio-electivoia');
+        $schoolId = $school->getId();
 
         // Período cerrado: inscripción estudiantil bloqueada.
         $school->setEnrollmentStart(new \DateTimeImmutable('-60 days'));
@@ -106,13 +107,9 @@ class EnrollmentAdminDeleteTest extends KernelTestCase
         $this->em->flush();
         $this->em->clear();
 
+        // Período sigue cerrado en DB. deleteEntity() debe funcionar igualmente (bypassPeriodCheck).
         $freshCourse = $this->em->find(Course::class, $course->getId());
         $freshEnrollment = $this->em->find(Enrollment::class, $enrollment->getId());
-
-        // Reabrir el período para no afectar otros tests al hacer tearDown.
-        $school->setEnrollmentStart(null);
-        $school->setEnrollmentEnd(null); // @phpstan-ignore argument.type (null valid per entity)
-        $this->em->flush();
 
         $controller = self::getContainer()->get(EnrollmentCrudController::class);
         $controller->deleteEntity($this->em, $freshEnrollment);
@@ -124,6 +121,13 @@ class EnrollmentAdminDeleteTest extends KernelTestCase
             $this->em->find(Enrollment::class, $enrollment->getId()),
             'T9: la inscripción debe haber sido eliminada',
         );
+
+        // Restaurar el período del seed school para no contaminar otros tests.
+        // Re-fetch porque el em fue cleared y $school quedó detached.
+        $managedSchool = $this->em->find(School::class, $schoolId);
+        $managedSchool->setEnrollmentStart(null);
+        $managedSchool->setEnrollmentEnd(null);
+        $this->em->flush();
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
