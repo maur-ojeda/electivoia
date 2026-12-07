@@ -1,6 +1,6 @@
 # HU-R06 · Consolidación del flujo de inscripción
 
-Rama base: `main` `6cb4dd5` · Fecha: 2026-12-07 · Runner: `php bin/phpunit` (PHP 8.3, PostgreSQL)
+Rama base: `main` `f8b97bf` (PR #32 mergeado) · Rama de trabajo: `feat/hu-r06-consolidacion-inscripcion` · Fecha: 2026-12-07 · Runner: `php bin/phpunit` (PHP 8.3, PostgreSQL)
 
 Objetivo: que **inscribir, desplazar y darse de baja** se decidan en un solo lugar. Hoy la misma
 regla está escrita cinco veces con diferencias que no son cosméticas: hay una ruta que saltea el
@@ -93,16 +93,18 @@ posterior (más limpio, toca reportes/export/seed) o se mantiene como caché esc
 
 ## Tasks
 
-| ID | Qué | Specs | Estado |
-|----|-----|-------|--------|
-| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5 | pendiente |
-| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline | S1,S2,S5,S7 | pendiente |
-| T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | pendiente |
-| T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | pendiente |
-| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar | S1,S3 | pendiente |
-| T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | pendiente |
-| T7 | Comando `app:enrollments:recount` + test | S3 | pendiente |
-| T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | pendiente |
+| ID | Qué | Specs | Kaneo | Estado |
+|----|-----|-------|-------|--------|
+| T1 | Extender `EnrollmentService` con `enroll()`/`withdraw()` y `EnrollmentResult`; tests RED primero | S1-S5 | #46 | **en progreso** (rama creada en `f8b97bf`, 0 commits) |
+| T2 | `StudentController::enroll()` delega en el servicio y borra la lógica inline | S1,S2,S5,S7 | #47 | pendiente |
+| T3 | Eliminar `EnrollmentController` (ruta muerta `enrollment_enroll`) | S6 | #49 | pendiente |
+| T4 | `GeminiChatbotService` usa el mismo `enroll()` (cierra el bypass de período) | S1,S2,S7 | #51 | pendiente |
+| T5 | `StudentController::unenroll()` delega en `withdraw()`; contador vuelve a bajar | S1,S3 | #52 | pendiente |
+| T6 | `AdminBulkEnrollController` actualiza el contador o delega el conteo | S1,S3 | #50 | pendiente |
+| T7 | Comando `app:enrollments:recount` + test | S3 | #48 | pendiente |
+| T8 | Actualizar `odd/tasks/` y Outline al cerrar | — | #45 | pendiente |
+
+Dependencias: T2/T4/T5 dependen de T1; T3 de T2; T7 de T5+T6.
 
 ## Tests que deben existir (RED antes del cambio)
 
@@ -148,3 +150,11 @@ outline y genera un handhoff"
 duplicación estaba tapando: bypass de período por el chatbot, sobrecupo por contador
 desincronizado, y fuga de RUT en el mensaje de retorno del servicio. Se incorporan como S2, S3 y
 S4, no como deuda aparte: la consolidación los cierra de una.
+
+**L3 (2026-12-07, estado verificado del repo):** PR #32 mergeado a `main` como `f8b97bf`,
+CI success (run 17:11Z) y deploy disparado. La rama de trabajo
+`feat/hu-r06-consolidacion-inscripcion` existe sobre `f8b97bf` pero **no tiene ningún commit**
+(`git rev-list origin/main..HEAD` = 0, `git diff --stat` vacío) y `EnrollmentResult` no aparece en
+el código: T1 está arrancado como rama, no como implementación. Kaneo reorganizado: #45 (epic) en
+In Progress, T1=#46 (In Progress), T2=#47, T3=#49, T4=#51, T5=#52, T6=#50, T7=#48, todas como
+subtask de #45.
