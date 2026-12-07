@@ -270,3 +270,36 @@ filtro), o se cierra la inconsistencia tipando `Course::$maxCapacity` como `int`
 "Estado al 2026-12-07" lo hecho, lo que falta para cerrar T1 (B1, A1, A2, S8, cs-fixer), la decisión
 de dominio bloqueante (`maxCapacity`), la secuencia de entrega T2→T7 y los riesgos con nombre.
 Este documento del repo sigue siendo la fuente: el handoff es la vista de 5 minutos.
+
+**L9 (2026-12-07, decisión del usuario, textual):** "La decisión es: 'no pueden'. Las tres evidencias
+son consistentes y no hay ambigüedad [...]. El `private ?int $maxCapacity = null` en la entidad es
+convención de Doctrine para objetos no-persistidos, no una regla de negocio. La base de datos ya es
+NOT NULL. No hay registros con `max_capacity = NULL` y el formulario no permite crearlos."
+
+→ **Decisión: los cursos NO pueden no tener tope.** Cierra la decisión abierta de L7 y **cierra B2**.
+
+Consecuencias concretas:
+- `Course`: cambiar `private ?int $maxCapacity` → `private int $maxCapacity` y `getMaxCapacity():
+  ?int` → `: int`. **Sin migración**: la columna ya es `NOT NULL`.
+- `CourseRepository::findAvailableForStudent()` **no** necesita `maxCapacity IS NULL OR`.
+- `EnrollmentService::enroll()` puede comparar `$currentCount < $maxCapacity` sin nullcheck, y el
+  `?? 0` de `RecommendationService:139` y `DemandPredictionService:42` queda redundante (correr
+  `composer analyse` para ver si el nivel lo marca).
+
+Evidencia confirmada de nuevo: `max_capacity INT NOT NULL` (migración), `setMaxCapacity(int)`, y
+`TeacherController:334` (alta) / `:409` (edición) rechazan `< 1`; `:412` bloquea bajar la capacidad
+por debajo de `currentEnrollment`.
+
+**Lote de cierre de T1 (orden decidido por el PM, 2026-12-07).** Antes de T2:
+1. `maxCapacity` `?int` → `int` (propiedad + getter) — cierra B2.
+2. **A1:** `withdraw()` con lock pesimista y contador derivado de `count()` de filas.
+3. **A2:** capturar `OptimisticLockException` en el desplazamiento (o lockear las filas candidatas):
+   resultado tipado, nunca un 500.
+4. **S8:** bypass admin explícito en la firma de `withdraw()`; sin leer el token de seguridad dentro
+   del servicio.
+5. **cs-fixer:** orden de imports (`Doctrine\DBAL\LockMode` antes de `Doctrine\ORM\EntityManagerInterface`).
+6. Tests faltantes: baja de alumno bloqueada por período y por deadline; baja de admin permitida con
+   período cerrado; `currentEnrollment == count()` después de `withdraw()`; el desplazamiento bajo
+   conflicto de versión devuelve resultado y no explota.
+
+Aceptación: suite completa verde, PHPStan 0, cs-fixer 0. Con eso el PM verifica y se pushea el lote.
