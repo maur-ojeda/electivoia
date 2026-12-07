@@ -45,7 +45,7 @@ class StudentController extends AbstractController
             $course = $enrollment->getCourse();
             $records = $em->getRepository(Attendance::class)->findBy(['student' => $student, 'course' => $course]);
             $sessions = count($records);
-            $attended = count(array_filter($records, fn ($a) => in_array($a->getStatus(), ['present', 'justified'])));
+            $attended = count(array_filter($records, fn ($a) => in_array($a->getStatus(), ['present', 'late'])));
 
             $totalSessions += $sessions;
             $totalAttended += $attended;
@@ -266,8 +266,7 @@ class StudentController extends AbstractController
             $absent = count(array_filter($records, fn ($a) => 'absent' === $a->getStatus()));
             $justified = count(array_filter($records, fn ($a) => 'justified' === $a->getStatus()));
             $late = count(array_filter($records, fn ($a) => 'late' === $a->getStatus()));
-            // 'late' reduces attendance% (counts in total but not as present/justified)
-            $percentage = $total > 0 ? round(($present + $justified) / $total * 100) : null;
+            $percentage = $total > 0 ? round(($present + $late) / $total * 100) : null;
 
             $attendanceData[] = [
                 'course' => $course,

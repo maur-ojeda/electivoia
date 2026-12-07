@@ -229,7 +229,8 @@ class TeacherController extends AbstractController
             $present = count(array_filter($records, fn ($a) => 'present' === $a->getStatus()));
             $absent = count(array_filter($records, fn ($a) => 'absent' === $a->getStatus()));
             $justified = count(array_filter($records, fn ($a) => 'justified' === $a->getStatus()));
-            $percentage = $total > 0 ? round(($present + $justified) / $total * 100) : null;
+            $late = count(array_filter($records, fn ($a) => 'late' === $a->getStatus()));
+            $percentage = $total > 0 ? round(($present + $late) / $total * 100) : null;
 
             $reportData[] = [
                 'student' => $student,
@@ -283,7 +284,8 @@ class TeacherController extends AbstractController
                 $present = count(array_filter($records, fn ($a) => 'present' === $a->getStatus()));
                 $absent = count(array_filter($records, fn ($a) => 'absent' === $a->getStatus()));
                 $justified = count(array_filter($records, fn ($a) => 'justified' === $a->getStatus()));
-                $percentage = $total > 0 ? round(($present + $justified) / $total * 100) : 0;
+                $late = count(array_filter($records, fn ($a) => 'late' === $a->getStatus()));
+                $percentage = $total > 0 ? round(($present + $late) / $total * 100) : 0;
 
                 $sheet->setCellValue('A'.$row, $student->getRut());
                 $sheet->setCellValue('B'.$row, $student->getFullName());
