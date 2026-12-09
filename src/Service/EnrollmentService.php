@@ -289,5 +289,4 @@ class EnrollmentService
 
         return new EnrollmentResult(true, EnrollmentReason::WITHDRAWN, 'Te has dado de baja del curso.', $course->getName());
     }
-
 }

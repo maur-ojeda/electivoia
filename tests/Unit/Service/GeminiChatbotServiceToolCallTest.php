@@ -2,11 +2,11 @@
 
 namespace App\Tests\Unit\Service;
 
-use App\Service\EnrollmentResult;
 use App\Entity\Course;
 use App\Entity\User;
 use App\Enum\EnrollmentReason;
 use App\Repository\CourseRepository;
+use App\Service\EnrollmentResult;
 use App\Service\EnrollmentService;
 use App\Service\GeminiChatbotService;
 use PHPUnit\Framework\TestCase;
