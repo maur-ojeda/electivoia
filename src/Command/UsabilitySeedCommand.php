@@ -297,7 +297,6 @@ class UsabilitySeedCommand extends Command
         }
         $user->setSchool($school);
         $user->setPassword($this->hasher->hashPassword($user, $pwd));
-        $user->setMustChangePassword(true);
         $this->em->persist($user);
 
         return $user;
@@ -319,7 +318,6 @@ class UsabilitySeedCommand extends Command
             $user->setAverageGrade($avg);
         }
         $user->setPassword($this->hasher->hashPassword($user, substr((string) $base, 0, 6)));
-        $user->setMustChangePassword(true);
         $this->em->persist($user);
 
         return $user;

@@ -20,7 +20,6 @@ class ChangePasswordController extends AbstractController
         UserPasswordHasherInterface $hasher,
         EntityManagerInterface $em,
     ): Response {
-        /** @var User $user */
         $user = $this->getUser();
 
         if (!$user instanceof User) {
