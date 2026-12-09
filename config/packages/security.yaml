@@ -27,9 +27,12 @@ security:
                 check_route: login_link_check
                 check_post_only: false
                 signature_properties: ['id', 'rut']
-                lifetime: 600
+                lifetime: 3600
                 max_uses: 1
                 success_handler: App\Security\LoginSuccessHandler
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             logout:
                 path: app_logout
                 # where to redirect after logout
@@ -48,6 +51,7 @@ security:
         - { path: ^/teacher, roles: [ROLE_TEACHER, ROLE_ADMIN] } 
         - { path: ^/student, roles: ROLE_STUDENT }
         - { path: ^/guardian, roles: ROLE_GUARDIAN }
+        - { path: ^/change-password, roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/login, roles: PUBLIC_ACCESS }
         - { path: ^/magic-login, roles: PUBLIC_ACCESS }
 

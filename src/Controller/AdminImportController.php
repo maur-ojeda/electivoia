@@ -117,6 +117,7 @@ class AdminImportController extends AbstractController
 
                 $hashed = $hasher->hashPassword($user, $passwordRaw);
                 $user->setPassword($hashed);
+                $user->setMustChangePassword(true);
 
                 if ($this->tenantContext->hasSchool()) {
                     $user->setSchool($this->tenantContext->getCurrentSchool());
