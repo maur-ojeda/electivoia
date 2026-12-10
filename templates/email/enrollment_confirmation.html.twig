@@ -32,7 +32,7 @@
             {% if course.category %}
                 <p><strong>🏷️ Categoría:</strong> {{ course.category.name }}</p>
             {% endif %}
-            <p><strong>📅 Fecha de inscripción:</strong> {{ enrolledAt|date('d/m/Y H:i') }}</p>
+            <p><strong>📅 Fecha de inscripción:</strong> {{ enrolledAt|chile_date('d/m/Y H:i') }}</p>
         </div>
 
         <p>Puedes revisar todos tus cursos inscritos en la plataforma en cualquier momento.</p>

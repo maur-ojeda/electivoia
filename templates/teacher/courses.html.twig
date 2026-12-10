@@ -69,7 +69,7 @@
 					{% endif %}
 					<p class="text-xs text-gray-600 dark:text-gray-300 mb-3">
 						{{ enrollmentsByCourse[course.id]|length }} / {{ course.maxCapacity }} alumnos
-						{% if course.enrollmentDeadline %}· Cierre: {{ course.enrollmentDeadline|date('d/m/Y') }}{% endif %}
+						{% if course.enrollmentDeadline %}· Cierre: {{ course.enrollmentDeadline|chile_date('d/m/Y') }}{% endif %}
 					</p>
 					<div class="flex gap-2 items-center">
 						<a href="{{ path('teacher_course_students', {id: course.id}) }}"

@@ -64,7 +64,7 @@
 									<tbody>
 										{% for record in item.records %}
 											<tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
-												<td class="px-4 py-2">{{ record.date|date('d/m/Y') }}</td>
+												<td class="px-4 py-2">{{ record.date|chile_date('d/m/Y') }}</td>
 												<td class="px-4 py-2">
 													{% if record.status == 'present' %}
 														<span class="bg-green-100 text-green-700 text-xs font-medium px-2 py-0.5 rounded dark:bg-green-900 dark:text-green-300">Presente</span>

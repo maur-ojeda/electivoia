@@ -28,7 +28,7 @@
 						<p class="text-xs text-gray-500 dark:text-gray-400">Prof. {{ enrollment.course.teacher.fullName }}</p>
 					{% endif %}
 					<p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
-						Inscrito el {{ enrollment.enrolledAt|date('d/m/Y H:i') }}
+						Inscrito el {{ enrollment.enrolledAt|chile_date('d/m/Y H:i') }}
 					</p>
 				</div>
 				<form method="post" action="{{ path('student_unenroll', {id: enrollment.course.id}) }}">
