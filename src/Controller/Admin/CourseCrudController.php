@@ -125,7 +125,10 @@ class CourseCrudController extends AbstractCrudController
                 ->setTemplatePath('admin/field/course_capacity.html.twig'),
             IntegerField::new('maxCapacity', 'Cupo máximo')->onlyOnForms(),
             DateTimeField::new('enrollmentDeadline', 'Fecha límite de inscripción')
-                ->setHelp('Dejar vacío para permitir inscripciones sin límite de tiempo'),
+                ->setHelp('Dejar vacío para permitir inscripciones sin límite de tiempo. Se ingresa en hora de Chile.')
+                ->setTimezone('America/Santiago')
+                ->setFormTypeOption('model_timezone', 'UTC')
+                ->setFormTypeOption('view_timezone', 'America/Santiago'),
             BooleanField::new('isActive', 'Activo'),
             AssociationField::new('teacher', 'Profesor')
                 ->setCrudController(UserCrudController::class),

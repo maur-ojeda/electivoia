@@ -39,10 +39,19 @@ class SchoolCrudController extends AbstractCrudController
         yield BooleanField::new('active', 'Activo');
         yield DateTimeField::new('enrollmentStart', 'Inicio inscripciones')
             ->setRequired(false)
-            ->setHelp('Deja vacío para sin restricción de inicio.');
+            ->setHelp('Deja vacío para sin restricción de inicio.')
+            ->setTimezone('America/Santiago')
+            ->setFormTypeOption('model_timezone', 'UTC')
+            ->setFormTypeOption('view_timezone', 'America/Santiago');
         yield DateTimeField::new('enrollmentEnd', 'Cierre inscripciones')
             ->setRequired(false)
-            ->setHelp('Deja vacío para sin restricción de cierre.');
-        yield DateTimeField::new('createdAt', 'Creado el')->onlyOnDetail()->onlyOnIndex();
+            ->setHelp('Deja vacío para sin restricción de cierre.')
+            ->setTimezone('America/Santiago')
+            ->setFormTypeOption('model_timezone', 'UTC')
+            ->setFormTypeOption('view_timezone', 'America/Santiago');
+        yield DateTimeField::new('createdAt', 'Creado el')
+            ->onlyOnDetail()
+            ->onlyOnIndex()
+            ->setTimezone('America/Santiago');
     }
 }

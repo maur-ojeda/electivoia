@@ -141,6 +141,7 @@ class EnrollmentCrudController extends AbstractCrudController
 
             DateTimeField::new('enrolledAt', 'Fecha de Inscripción')
                 ->setFormat('dd/MM/yyyy HH:mm')
+                ->setTimezone('America/Santiago')
                 ->onlyOnIndex(),
         ];
     }
