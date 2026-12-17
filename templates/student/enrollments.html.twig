@@ -31,10 +31,12 @@
 						Inscrito el {{ enrollment.enrolledAt|chile_date('d/m/Y H:i') }}
 					</p>
 				</div>
-				<form method="post" action="{{ path('student_unenroll', {id: enrollment.course.id}) }}">
+				<form method="post" action="{{ path('student_unenroll', {id: enrollment.course.id}) }}"
+					data-controller="confirm"
+					data-action="submit->confirm#confirm"
+					data-confirm-message-value="¿Dar de baja de «{{ enrollment.course.name }}»?">
 					<button type="submit"
-						class="text-red-700 border border-red-300 hover:bg-red-50 text-xs font-medium rounded-lg px-3 py-1.5 dark:border-red-700 dark:text-red-400 dark:hover:bg-gray-700"
-						onclick="return confirm('¿Dar de baja de \'{{ enrollment.course.name }}\'?')">
+						class="text-red-700 border border-red-300 hover:bg-red-50 text-xs font-medium rounded-lg px-3 py-1.5 dark:border-red-700 dark:text-red-400 dark:hover:bg-gray-700">
 						Dar de baja
 					</button>
 				</form>
