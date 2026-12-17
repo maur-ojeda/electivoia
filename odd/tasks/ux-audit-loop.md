@@ -19,9 +19,9 @@
 | # | Hallazgo | Hoy (verificado 2026-12-10) | Acción | Re-auditoría |
 |---|---|---|---|---|
 | X1 | `category_map` hardcodeado/duplicado | ✅ 0 en templates | — | — |
-| X2 | Lógica color asistencia triplicada | 🟡 solo 1 rastro en `guardian/dashboard.html.twig` | macro Twig compartida | ⏳ |
+| X2 | Lógica color asistencia triplicada | ✅ umbral único en `attendance_color()` (`templates/macros/_attendance.html.twig`) | macro Twig compartida | ⏳ |
 | X3 | Subtítulos repiten heading | ❌ dashboard estudiante muestra grado bajo saludo | eliminar redundantes | ⏳ |
-| X4 | Inline JS (`onclick confirm`) | ❌ quedan 3 | Stimulus `confirm-action` | ⏳ |
+| X4 | Inline JS (`onclick confirm`) | ✅ 0 `onclick=` en `templates/`; Stimulus `confirm` + `reset-fields` | Stimulus `confirm-action` | ⏳ |
 | X5 | SVG inlineados repetidos | ⏳ sin verificar | extraer parcial | ⏳ |
 | X6 | Flash solo en algunos templates | ✅ en `base.html.twig:198` | — | — |
 
@@ -31,7 +31,7 @@
 |---|---|---|---|---|
 | E-01 | Estado académico al entrar | ❌ grado+Promedio+quick links siguen | 2 stats (cursos, asistencia%), borde por curso, CTA si vacío | ⏳ |
 | E-02 | Explorar e inscribirme | ❌ recomendados en sección aparte (l.63) + "Todos" (l.113) | recomendados en el mismo grid, filtro área+texto, CTA inscribir, banner periodo cerrado | ⏳ |
-| E-03 | Asistencia por curso | 🟡 conteos presentes, sin % rojo<75 | % rojo <75%, asistido/total + fechas, sin click extra | ⏳ |
+| E-03 | Asistencia por curso | ✅ % rojo <75%, asistido/total y fechas visibles sin `<details>` en `student/attendance.html.twig` | % rojo <75%, asistido/total + fechas, sin click extra | ⏳ |
 | E-04 | Perfil de intereses | ✅ en `student/profile.html.twig` | form en perfil, slider 0-5, sin JS inline | ⏳ |
 | E-05 | Asistente IA | ✅ FAB + limpiar en `courses.html.twig:163-186` | FAB en catálogo, historial persiste, limpiar, <5s | ⏳ |
 
@@ -53,3 +53,5 @@
 
 - **L1 (2026-12-10).** Usuario: «La idea es que realizáramos estos cambios en función a ese estudio y luego aplicáramos nuevamente el estudio para ver si es que estaban resueltas.» Objetivo: loop implementar → re-auditar.
 - **L2 (2026-12-10).** Localizada la auditoría en Obsidian. Cross-check inicial: X1 y X6 ya resueltos; E-04 y E-05 ya implementados; E-01/E-02 pendientes, E-03 parcial. Confirma que el cross-check previo es obligatorio.
+- **L3 (2026-12-17).** #77 (X4+X2) commit `4a9718b`: `onclick=` en templates 4→0 (3 confirm migrados a Stimulus `confirm`, reset de fechas a `reset-fields`); macro `attendance_color()` con umbral único 75% (rojo <75%). Tests: `AttendanceMacroTest` (4) + `ConfirmActionTemplatesTest` (2), suite 249 OK, PHPStan/cs-fixer OK.
+- **L4 (2026-12-17).** #71 (E-03) commit siguiente: `student/attendance.html.twig` muestra `%` rojo <75% (vía macro), asistido/total y tabla de sesiones visible sin `<details>`. Test `StudentAttendanceViewTest` 2 casos; suite 251 OK, PHPStan/cs-fixer OK.
