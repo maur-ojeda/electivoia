@@ -124,6 +124,7 @@ class StudentCoursesViewTest extends WebTestCase
         $filterForm = $content->filter('form[method="GET"]');
         $this->assertSame(1, $filterForm->filter('select[name="category"]')->count(), 'E-02: area filter in the same bar.');
         $this->assertSame(1, $filterForm->filter('input[name="q"]')->count(), 'E-02: text search in the same bar.');
+        $this->assertSame('Todas las categorías', trim($filterForm->filter('select[name="category"] option')->first()->text()), 'Empty option must name categories, not áreas.');
     }
 
     public function testClosedEnrollmentPeriodShowsBannerWithReopeningDate(): void
