@@ -19,9 +19,9 @@
 | # | Hallazgo | Hoy (verificado 2026-12-10) | Acción | Re-auditoría |
 |---|---|---|---|---|
 | X1 | `category_map` hardcodeado/duplicado | ✅ 0 en templates | — | — |
-| X2 | Lógica color asistencia triplicada | ✅ umbral único en `attendance_color()` (`templates/macros/_attendance.html.twig`) | macro Twig compartida | ⏳ |
-| X3 | Subtítulos repiten heading | ✅ sin subtítulos redundantes en student dashboard/courses/attendance, teacher courses/course_form y super_admin dashboard | eliminar redundantes | ⏳ |
-| X4 | Inline JS (`onclick confirm`) | ✅ 0 `onclick=` en `templates/`; Stimulus `confirm` + `reset-fields` | Stimulus `confirm-action` | ⏳ |
+| X2 | Lógica color asistencia triplicada | ✅ umbral único en `attendance_color()` (`templates/macros/_attendance.html.twig`) | macro Twig compartida | ✅ resuelto — re-auditoría 360/768/1280: `75%` verde en dashboard/asistencia (E2) |
+| X3 | Subtítulos repiten heading | ✅ sin subtítulos redundantes en student dashboard/courses/attendance, teacher courses/course_form y super_admin dashboard | eliminar redundantes | ✅ resuelto — student: sin grado en dashboard, sin subtítulo en catálogo/asistencia (screenshots) |
+| X4 | Inline JS (`onclick confirm`) | ✅ 0 `onclick=` en `templates/`; Stimulus `confirm` + `reset-fields` | Stimulus `confirm-action` | ✅ resuelto (grep 0 `onclick=`); nota: quedan `onchange=` inline en filtros del catálogo |
 | X5 | SVG inlineados repetidos | ⏳ sin verificar | extraer parcial | ⏳ |
 | X6 | Flash solo en algunos templates | ✅ en `base.html.twig:198` | — | — |
 
@@ -29,11 +29,11 @@
 
 | ID | Qué | Hoy | Criterio de aceptación (baseline) | Re-auditoría |
 |---|---|---|---|---|
-| E-01 | Estado académico al entrar | ✅ 2 stats (cursos, asistencia%), borde `att.border` por curso, CTA único si vacío; Promedio como KPI en header, sin grado ni quick links | 2 stats (cursos, asistencia%), borde por curso, CTA si vacío | ⏳ |
-| E-02 | Explorar e inscribirme | ✅ grid único con recomendados destacados + razón visible, filtro área+texto en misma barra, CTA azul por tarjeta, banner cerrado con fecha reapertura | recomendados en el mismo grid, filtro área+texto, CTA inscribir, banner periodo cerrado | ⏳ |
-| E-03 | Asistencia por curso | ✅ % rojo <75%, asistido/total y fechas visibles sin `<details>` en `student/attendance.html.twig` | % rojo <75%, asistido/total + fechas, sin click extra | ⏳ |
-| E-04 | Perfil de intereses | ✅ en `student/profile.html.twig` | form en perfil, slider 0-5, sin JS inline | ⏳ |
-| E-05 | Asistente IA | ✅ FAB + limpiar en `courses.html.twig:163-186` | FAB en catálogo, historial persiste, limpiar, <5s | ⏳ |
+| E-01 | Estado académico al entrar | ✅ 2 stats (cursos, asistencia%), borde `att.border` por curso, CTA único si vacío; Promedio como KPI en header, sin grado ni quick links | 2 stats (cursos, asistencia%), borde por curso, CTA si vacío | ✅ resuelto — E2/E3 360/768/1280: 2 stats, borde verde, CTA único "Explorar cursos" |
+| E-02 | Explorar e inscribirme | ✅ grid único con recomendados destacados + razón visible, filtro área+texto en misma barra, CTA azul por tarjeta, banner cerrado con fecha reapertura | recomendados en el mismo grid, filtro área+texto, CTA inscribir, banner periodo cerrado | ✅ resuelto — 360/768/1280: grid único (6 destacados E3), razón visible, CTA azul, banner cerrado con 15/01/2027 |
+| E-03 | Asistencia por curso | ✅ % rojo <75%, asistido/total y fechas visibles sin `<details>` en `student/attendance.html.twig` | % rojo <75%, asistido/total + fechas, sin click extra | ✅ resuelto — 360/768/1280: 75% verde / sin registros; 15/20 sesiones y fechas visibles; rojo verificado en test 67% |
+| E-04 | Perfil de intereses | ✅ en `student/profile.html.twig` | form en perfil, slider 0-5, sin JS inline | 🟡 parcial — form en perfil, pero FAB lila "Mis intereses" persiste en catálogo y se superpone a tarjetas a 360 px |
+| E-05 | Asistente IA | ✅ FAB + limpiar en `courses.html.twig:163-186` | FAB en catálogo, historial persiste, limpiar, <5s | ✅ resuelto (FAB azul visible en catálogo 360/768/1280; persistencia/<5s no medida en esta pasada) |
 
 ## Actores por verificar (a completar en su turno)
 
@@ -56,6 +56,7 @@
 - **L3 (2026-12-17).** #77 (X4+X2) commit `4a9718b`: `onclick=` en templates 4→0 (3 confirm migrados a Stimulus `confirm`, reset de fechas a `reset-fields`); macro `attendance_color()` con umbral único 75% (rojo <75%). Tests: `AttendanceMacroTest` (4) + `ConfirmActionTemplatesTest` (2), suite 249 OK, PHPStan/cs-fixer OK.
 - **L4 (2026-12-17).** #71 (E-03) commit `05e6a05`: `student/attendance.html.twig` muestra `%` rojo <75% (vía macro), asistido/total y tabla de sesiones visible sin `<details>`. Test `StudentAttendanceViewTest` 2 casos; suite 251 OK, PHPStan/cs-fixer OK.
 - **L5 (2026-12-17).** #69 (E-01) commit `6265d57`: dashboard con 2 stats (cursos, asistencia %), borde por curso, CTA único "Explorar cursos" si vacío; Promedio como KPI pequeño en header, sin grado ni quick links; heading "Mis cursos". Test `StudentDashboardViewTest` 2 casos; suite 253 OK, PHPStan/cs-fixer OK.
-- **L6 (2026-12-17).** #70 (E-02): catálogo en grid único con recomendados destacados (`border-blue-300`) y razón visible, filtro área+texto en la misma barra, CTA "Inscribirse" primario en cada tarjeta, banner solo si período cerrado con fecha de reapertura; heading "Explorar cursos" sin subtítulo. Test `StudentCoursesViewTest` 2 casos.
+- **L6 (2026-12-17).** #70 (E-02) commit `16dacad`: catálogo en grid único con recomendados destacados (`border-blue-300`) y razón visible, filtro área+texto en la misma barra, CTA "Inscribirse" primario en cada tarjeta, banner solo si período cerrado con fecha de reapertura; heading "Explorar cursos" sin subtítulo. Test `StudentCoursesViewTest` 2 casos.
 - **Nota X5:** SVG inline repetidos (Kaneo #77 lo menciona) sigue fuera de alcance de #77; no se tocó.
 - **L7 (2026-12-17).** #72 (X3): eliminados subtítulos redundantes (nombre del docente en teacher courses/course_form, "Gestión global..." en super_admin, "Resumen de asistencia..." en student attendance; grado del dashboard ya salió en #69). Test `RedundantSubtitlesTest` 3 casos. Hallazgo para ronda Apoderado: `guardian/dashboard.html.twig` mantiene `<h1>Mis Pupilos</h1>` (heading, no subtítulo).
+- **L8 (2026-12-17).** Re-auditoría Estudiante con Playwright local (E2 y E3, 360/768/1280 px, 28 capturas en `results/ui/reaudit-2026-12-17/`): X2 ✅, X3 ✅, X4 ✅ (nota: quedan `onchange=` inline en filtros del catálogo, fuera de X4), E-01 ✅, E-02 ✅ (incluye banner período cerrado con 15/01/2027), E-03 ✅, E-04 🟡 (persiste link flotante "Mis intereses" en catálogo, se superpone en 360 px), E-05 ✅. Pendiente/observación: X5 sin verificar. Commit #72 `776db10`; #70 `16dacad`.
