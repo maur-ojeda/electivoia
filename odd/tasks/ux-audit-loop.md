@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | X1 | `category_map` hardcodeado/duplicado | ✅ 0 en templates | — | — |
 | X2 | Lógica color asistencia triplicada | ✅ umbral único en `attendance_color()` (`templates/macros/_attendance.html.twig`) | macro Twig compartida | ⏳ |
-| X3 | Subtítulos repiten heading | ❌ dashboard estudiante muestra grado bajo saludo | eliminar redundantes | ⏳ |
+| X3 | Subtítulos repiten heading | ✅ sin subtítulos redundantes en student dashboard/courses/attendance, teacher courses/course_form y super_admin dashboard | eliminar redundantes | ⏳ |
 | X4 | Inline JS (`onclick confirm`) | ✅ 0 `onclick=` en `templates/`; Stimulus `confirm` + `reset-fields` | Stimulus `confirm-action` | ⏳ |
 | X5 | SVG inlineados repetidos | ⏳ sin verificar | extraer parcial | ⏳ |
 | X6 | Flash solo en algunos templates | ✅ en `base.html.twig:198` | — | — |
@@ -58,3 +58,4 @@
 - **L5 (2026-12-17).** #69 (E-01) commit `6265d57`: dashboard con 2 stats (cursos, asistencia %), borde por curso, CTA único "Explorar cursos" si vacío; Promedio como KPI pequeño en header, sin grado ni quick links; heading "Mis cursos". Test `StudentDashboardViewTest` 2 casos; suite 253 OK, PHPStan/cs-fixer OK.
 - **L6 (2026-12-17).** #70 (E-02): catálogo en grid único con recomendados destacados (`border-blue-300`) y razón visible, filtro área+texto en la misma barra, CTA "Inscribirse" primario en cada tarjeta, banner solo si período cerrado con fecha de reapertura; heading "Explorar cursos" sin subtítulo. Test `StudentCoursesViewTest` 2 casos.
 - **Nota X5:** SVG inline repetidos (Kaneo #77 lo menciona) sigue fuera de alcance de #77; no se tocó.
+- **L7 (2026-12-17).** #72 (X3): eliminados subtítulos redundantes (nombre del docente en teacher courses/course_form, "Gestión global..." en super_admin, "Resumen de asistencia..." en student attendance; grado del dashboard ya salió en #69). Test `RedundantSubtitlesTest` 3 casos. Hallazgo para ronda Apoderado: `guardian/dashboard.html.twig` mantiene `<h1>Mis Pupilos</h1>` (heading, no subtítulo).
