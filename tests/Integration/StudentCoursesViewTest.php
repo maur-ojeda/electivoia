@@ -144,6 +144,52 @@ class StudentCoursesViewTest extends WebTestCase
 
         $this->assertStringContainsString('El período de inscripción está cerrado.', $text);
         $this->assertStringContainsString('15/01/2027', $text, 'E-02: closed banner must show the reopening date.');
+        $this->assertStringNotContainsString('Inscripciones abiertas hasta el', $text, 'Closed period must not show the open-period banner.');
+    }
+
+    public function testOpenEnrollmentPeriodShowsBannerWithChileanEndDate(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $end = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+10 days')->setTime(2, 30);
+        $start = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('-10 days');
+        $school->setEnrollmentStart($start);
+        $school->setEnrollmentEnd($end);
+        $this->em->flush();
+
+        $student = $this->createStudent($school, 'e02-open');
+
+        $this->client->loginUser($student, 'main');
+        $this->client->request('GET', '/student/courses');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $text = $content->text();
+
+        $expectedLocal = $end->setTimezone(new \DateTimeZone('America/Santiago'));
+        $this->assertStringContainsString('Inscripciones abiertas hasta el', $text);
+        $this->assertStringContainsString($expectedLocal->format('d/m/Y'), $text, 'Open banner must show the end date in Chilean time.');
+        $this->assertStringContainsString($expectedLocal->format('H:i'), $text, 'Open banner must show the end time in Chilean time.');
+        $this->assertStringNotContainsString('El período de inscripción está cerrado.', $text, 'Open period must not show the closed banner.');
+    }
+
+    public function testNoEnrollmentBannerWithoutEndDate(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $school->setEnrollmentStart(null);
+        $school->setEnrollmentEnd(null);
+        $this->em->flush();
+
+        $student = $this->createStudent($school, 'e02-no-end');
+
+        $this->client->loginUser($student, 'main');
+        $this->client->request('GET', '/student/courses');
+
+        $this->assertResponseIsSuccessful();
+        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $text = $content->text();
+
+        $this->assertStringNotContainsString('El período de inscripción está cerrado.', $text);
+        $this->assertStringNotContainsString('Inscripciones abiertas hasta el', $text);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
