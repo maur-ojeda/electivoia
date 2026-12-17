@@ -29,7 +29,7 @@
 
 | ID | Qué | Hoy | Criterio de aceptación (baseline) | Re-auditoría |
 |---|---|---|---|---|
-| E-01 | Estado académico al entrar | ❌ grado+Promedio+quick links siguen | 2 stats (cursos, asistencia%), borde por curso, CTA si vacío | ⏳ |
+| E-01 | Estado académico al entrar | ✅ 2 stats (cursos, asistencia%), borde `att.border` por curso, CTA único si vacío; Promedio como KPI en header, sin grado ni quick links | 2 stats (cursos, asistencia%), borde por curso, CTA si vacío | ⏳ |
 | E-02 | Explorar e inscribirme | ❌ recomendados en sección aparte (l.63) + "Todos" (l.113) | recomendados en el mismo grid, filtro área+texto, CTA inscribir, banner periodo cerrado | ⏳ |
 | E-03 | Asistencia por curso | ✅ % rojo <75%, asistido/total y fechas visibles sin `<details>` en `student/attendance.html.twig` | % rojo <75%, asistido/total + fechas, sin click extra | ⏳ |
 | E-04 | Perfil de intereses | ✅ en `student/profile.html.twig` | form en perfil, slider 0-5, sin JS inline | ⏳ |
@@ -54,4 +54,5 @@
 - **L1 (2026-12-10).** Usuario: «La idea es que realizáramos estos cambios en función a ese estudio y luego aplicáramos nuevamente el estudio para ver si es que estaban resueltas.» Objetivo: loop implementar → re-auditar.
 - **L2 (2026-12-10).** Localizada la auditoría en Obsidian. Cross-check inicial: X1 y X6 ya resueltos; E-04 y E-05 ya implementados; E-01/E-02 pendientes, E-03 parcial. Confirma que el cross-check previo es obligatorio.
 - **L3 (2026-12-17).** #77 (X4+X2) commit `4a9718b`: `onclick=` en templates 4→0 (3 confirm migrados a Stimulus `confirm`, reset de fechas a `reset-fields`); macro `attendance_color()` con umbral único 75% (rojo <75%). Tests: `AttendanceMacroTest` (4) + `ConfirmActionTemplatesTest` (2), suite 249 OK, PHPStan/cs-fixer OK.
-- **L4 (2026-12-17).** #71 (E-03) commit siguiente: `student/attendance.html.twig` muestra `%` rojo <75% (vía macro), asistido/total y tabla de sesiones visible sin `<details>`. Test `StudentAttendanceViewTest` 2 casos; suite 251 OK, PHPStan/cs-fixer OK.
+- **L4 (2026-12-17).** #71 (E-03) commit `05e6a05`: `student/attendance.html.twig` muestra `%` rojo <75% (vía macro), asistido/total y tabla de sesiones visible sin `<details>`. Test `StudentAttendanceViewTest` 2 casos; suite 251 OK, PHPStan/cs-fixer OK.
+- **L5 (2026-12-17).** #69 (E-01): dashboard con 2 stats (cursos, asistencia %), borde por curso, CTA único "Explorar cursos" si vacío; Promedio como KPI pequeño en header, sin grado ni quick links; heading "Mis cursos". Test `StudentDashboardViewTest` 2 casos.
