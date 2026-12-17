@@ -1,12 +1,9 @@
 {% extends 'base.html.twig' %}
-{% block title %}Cursos Disponibles — ElectivoIA{% endblock %}
+{% block title %}Explorar cursos — ElectivoIA{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-6">
-	<div>
-		<h1 class="text-2xl font-bold text-gray-900 dark:text-white">Cursos Disponibles</h1>
-		<p class="text-sm text-gray-500 dark:text-gray-400">Hola, {{ app.user.fullName }} · {{ app.user.grade }}</p>
-	</div>
+<div class="mb-6">
+	<h1 class="text-2xl font-bold text-gray-900 dark:text-white">Explorar cursos</h1>
 </div>
 
 {# Enrollment period banner #}
@@ -21,11 +18,6 @@
 				<span class="ml-1">El plazo cerró el {{ school.enrollmentEnd|chile_date('d/m/Y') }} a las {{ school.enrollmentEnd|chile_date('H:i') }}.</span>
 			{% endif %}
 		</div>
-	</div>
-{% elseif school and school.enrollmentEnd %}
-	<div class="flex items-center p-4 mb-4 text-sm text-blue-800 border border-blue-300 rounded-lg bg-blue-50 dark:bg-gray-800 dark:text-blue-400 dark:border-blue-800">
-		<svg class="shrink-0 inline w-4 h-4 mr-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-		Inscripciones abiertas hasta el <strong class="ml-1">{{ school.enrollmentEnd|chile_date('d/m/Y') }}</strong>&nbsp;a las {{ school.enrollmentEnd|chile_date('H:i') }}.
 	</div>
 {% endif %}
 
@@ -55,79 +47,32 @@
 	</div>
 </form>
 
-{# Recommended courses #}
-{% if recommendations|length > 0 %}
-	<div class="mb-8">
-		<h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-			<span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-yellow-900 dark:text-yellow-300">IA</span>
-			Cursos recomendados para ti
-		</h2>
-		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-			{% for item in recommendations %}
-				{% set course = item.course %}
-				{% set img = category_image_map[course.category.name]|default('default') %}
-				<div class="bg-white border-2 border-blue-300 rounded-lg shadow hover:border-blue-500 transition-colors dark:bg-gray-800 dark:border-blue-700">
-					<img src="{{ asset('build/images/course/' ~ img ~ '.png') }}" alt="{{ course.name }}" class="rounded-t-lg w-full h-36 object-cover">
-					<div class="p-4">
-						<div class="flex gap-1 flex-wrap mb-2">
-							<span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">{{ course.category.area }}</span>
-							<span class="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded dark:bg-blue-900 dark:text-blue-300">{{ course.category.name }}</span>
-						</div>
-						<h3 class="font-bold text-sm text-gray-900 dark:text-white leading-tight mb-1">{{ course.name }}</h3>
-						<p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-2">{{ course.description }}</p>
-						<p class="text-xs text-gray-700 dark:text-gray-300">{{ course.teacher.fullName }} · {{ enrollmentCounts[course.id] ?? 0 }}/{{ course.maxCapacity }}</p>
-						{% if course.schedule %}<p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">🕐 {{ course.schedule }}</p>{% endif %}
-						<p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">★ {{ item.reasons|join(', ') }}</p>
-						<div class="mt-3">
-							{% if course.id in enrolledCourseIds %}
-								<span class="block text-center text-xs text-green-700 bg-green-100 rounded px-2 py-1.5 mb-1 dark:bg-green-900 dark:text-green-300">✓ Inscrito</span>
-								<form method="post" action="{{ path('student_unenroll', {id: course.id}) }}"
-									data-controller="confirm"
-									data-action="submit->confirm#confirm"
-									data-confirm-message-value="¿Darse de baja de «{{ course.name }}»?">
-									<button type="submit"
-										class="w-full text-red-700 border border-red-300 hover:bg-red-50 text-xs font-medium rounded-lg px-3 py-1.5 dark:border-red-700 dark:text-red-400 dark:hover:bg-gray-700">
-										Dar de baja
-									</button>
-								</form>
-							{% else %}
-								<form method="post" action="{{ path('student_enroll', {id: course.id}) }}">
-									<button type="submit"
-										class="w-full text-white bg-blue-700 hover:bg-blue-800 text-xs font-medium rounded-lg px-3 py-2 dark:bg-blue-600 dark:hover:bg-blue-700">
-										Inscribirse
-									</button>
-								</form>
-							{% endif %}
-						</div>
-					</div>
-				</div>
-			{% endfor %}
-		</div>
-	</div>
-{% endif %}
+{# Unified grid: recommended courses are highlighted in place with their reason #}
+{% set recommendationReasons = {} %}
+{% for item in recommendations %}
+	{% set recommendationReasons = recommendationReasons|merge({('c' ~ item.course.id): item.reasons}) %}
+{% endfor %}
 
-{# All courses #}
-{% set recommendedCourseIds = recommendations|map(r => r.course.id) %}
-{% set otherCourses = courses|filter(c => c.id not in recommendedCourseIds) %}
-
-{% if otherCourses|length > 0 %}
-	{% if recommendations|length > 0 %}
-		<h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Todos los cursos</h2>
-	{% endif %}
+{% if courses|length > 0 %}
 	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-		{% for course in otherCourses %}
+		{% for course in courses %}
+			{% set reasons = recommendationReasons['c' ~ course.id] ?? null %}
+			{% set isRecommended = reasons is not null %}
 			{% set img = category_image_map[course.category.name]|default('default') %}
-			<div class="bg-white border border-gray-200 rounded-lg shadow hover:shadow-md transition-shadow dark:bg-gray-800 dark:border-gray-700">
+			<div class="bg-white border-2 {{ isRecommended ? 'border-blue-300 hover:border-blue-500 dark:border-blue-700' : 'border-gray-200 hover:border-gray-400 dark:border-gray-700' }} rounded-lg shadow hover:shadow-md transition-colors dark:bg-gray-800">
 				<img src="{{ asset('build/images/course/' ~ img ~ '.png') }}" alt="{{ course.name }}" class="rounded-t-lg w-full h-36 object-cover">
 				<div class="p-4">
 					<div class="flex gap-1 flex-wrap mb-2">
 						<span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">{{ course.category.area }}</span>
-						<span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">{{ course.category.name }}</span>
+						<span class="{{ isRecommended ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' }} text-xs px-2 py-0.5 rounded">{{ course.category.name }}</span>
 					</div>
 					<h3 class="font-bold text-sm text-gray-900 dark:text-white leading-tight mb-1">{{ course.name }}</h3>
 					<p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-2">{{ course.description }}</p>
 					<p class="text-xs text-gray-700 dark:text-gray-300">{{ course.teacher.fullName }} · {{ enrollmentCounts[course.id] ?? 0 }}/{{ course.maxCapacity }}</p>
 					{% if course.schedule %}<p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">🕐 {{ course.schedule }}</p>{% endif %}
+					{% if isRecommended %}
+						<p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">★ {{ reasons|join(', ') }}</p>
+					{% endif %}
 					<div class="mt-3">
 						{% if course.id in enrolledCourseIds %}
 							<span class="block text-center text-xs text-green-700 bg-green-100 rounded px-2 py-1.5 mb-1 dark:bg-green-900 dark:text-green-300">✓ Inscrito</span>
@@ -143,7 +88,7 @@
 						{% else %}
 							<form method="post" action="{{ path('student_enroll', {id: course.id}) }}">
 								<button type="submit"
-									class="w-full text-white bg-gray-700 hover:bg-gray-800 text-xs font-medium rounded-lg px-3 py-2 dark:bg-gray-600 dark:hover:bg-gray-500">
+									class="w-full text-white bg-blue-700 hover:bg-blue-800 text-xs font-medium rounded-lg px-3 py-2 dark:bg-blue-600 dark:hover:bg-blue-700">
 									Inscribirse
 								</button>
 							</form>
@@ -153,9 +98,7 @@
 			</div>
 		{% endfor %}
 	</div>
-{% endif %}
-
-{% if courses|length == 0 %}
+{% else %}
 	<div class="text-center py-16 text-gray-500 dark:text-gray-400">
 		<p class="text-lg">No se encontraron cursos con los filtros aplicados.</p>
 		<a href="{{ path('student_courses') }}"
