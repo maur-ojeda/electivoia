@@ -38,8 +38,7 @@ class ChangePasswordController extends AbstractController
         $error = match (true) {
             strlen($newPassword) < 8 => 'La contraseña debe tener al menos 8 caracteres.',
             $newPassword !== $confirm => 'Las contraseñas no coinciden.',
-            str_contains($newPassword, $rutDigits) && strlen($rutDigits) >= 7
-                => 'La contraseña no puede contener tu RUT.',
+            str_contains($newPassword, $rutDigits) && strlen($rutDigits) >= 7 => 'La contraseña no puede contener tu RUT.',
             default => null,
         };
 

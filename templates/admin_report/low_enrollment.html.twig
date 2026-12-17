@@ -59,7 +59,7 @@
 							{% endif %}
 						</td>
 						<td class="px-4 py-3 text-xs">
-							{{ alert.course.enrollmentDeadline ? alert.course.enrollmentDeadline|date('d/m/Y') : 'Sin límite' }}
+							{{ alert.course.enrollmentDeadline ? alert.course.enrollmentDeadline|chile_date('d/m/Y') : 'Sin límite' }}
 							{% if alert.days_to_deadline is not null and alert.alerting %}
 								<span class="block text-red-600 dark:text-red-400">
 									{{ alert.days_to_deadline == 0 ? 'Cierra hoy' : 'Cierra en ' ~ alert.days_to_deadline ~ ' día(s)' }}

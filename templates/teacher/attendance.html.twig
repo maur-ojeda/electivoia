@@ -18,7 +18,7 @@
 				<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ course.category.area }} · {{ course.category.name }}</p>
 			{% endif %}
 			<hr class="my-3 border-gray-200 dark:border-gray-700">
-			<p class="text-xs text-gray-600 dark:text-gray-400"><strong>Fecha:</strong> {{ date|date('d/m/Y') }}</p>
+			<p class="text-xs text-gray-600 dark:text-gray-400"><strong>Fecha:</strong> {{ date|chile_date('d/m/Y') }}</p>
 			<p class="text-xs text-gray-600 dark:text-gray-400 mt-1"><strong>Alumnos:</strong> {{ students|length }}</p>
 			<hr class="my-3 border-gray-200 dark:border-gray-700">
 			<a href="{{ path('teacher_export_students', {id: course.id}) }}"
@@ -30,7 +30,7 @@
 
 	<div class="lg:col-span-3">
 		<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-			<h4 class="font-semibold text-gray-900 dark:text-white mb-4">Registrar Asistencia — {{ date|date('d/m/Y') }}</h4>
+			<h4 class="font-semibold text-gray-900 dark:text-white mb-4">Registrar Asistencia — {{ date|chile_date('d/m/Y') }}</h4>
 
 			{% if students is empty %}
 				<div class="text-center py-8 text-gray-400 dark:text-gray-500">

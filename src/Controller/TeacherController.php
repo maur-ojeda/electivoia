@@ -9,6 +9,7 @@ use App\Entity\Enrollment;
 use App\Entity\User;
 use App\Service\ExportService;
 use App\Service\TenantContext;
+use App\Time\ChileTime;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -355,7 +356,7 @@ class TeacherController extends AbstractController
                 }
 
                 if ('' !== $deadlineRaw) {
-                    $course->setEnrollmentDeadline(new \DateTimeImmutable($deadlineRaw));
+                    $course->setEnrollmentDeadline(ChileTime::toUtc($deadlineRaw));
                 }
                 if ($categoryId) {
                     $category = $em->getRepository(CourseCategory::class)->find($categoryId);
@@ -423,7 +424,7 @@ class TeacherController extends AbstractController
                 $course->setDescription($description ?: null);
                 $course->setMaxCapacity($maxCapacity);
                 $course->setTargetGrades($targetGrades);
-                $course->setEnrollmentDeadline('' !== $deadlineRaw ? new \DateTimeImmutable($deadlineRaw) : null);
+                $course->setEnrollmentDeadline('' !== $deadlineRaw ? ChileTime::toUtc($deadlineRaw) : null);
                 $course->setSchedule($schedule ?: null);
 
                 $category = $categoryId ? $em->getRepository(CourseCategory::class)->find($categoryId) : null;
@@ -440,7 +441,7 @@ class TeacherController extends AbstractController
                 'description' => $course->getDescription(),
                 'maxCapacity' => $course->getMaxCapacity(),
                 'targetGrades' => $course->getTargetGrades() ?? [],
-                'enrollmentDeadline' => $course->getEnrollmentDeadline()?->format('Y-m-d\TH:i'),
+                'enrollmentDeadline' => null !== $course->getEnrollmentDeadline() ? ChileTime::wallTime($course->getEnrollmentDeadline()) : '',
                 'category' => $course->getCategory()?->getId(),
                 'schedule' => $course->getSchedule(),
             ];

@@ -1,0 +1,55 @@
+# UX Audit Loop — circular la auditoría sintética (baseline 2026-11-03)
+
+**Objetivo.** Implementar los cambios de la auditoría UX/DX sintética y **re-correr el mismo estudio** para verificar, item por item, qué quedó resuelto. Loop cerrado: baseline medido → intervención → re-medición comparable.
+
+**Baseline (fuente).** Obsidian `…/Documents/ElectivoIA/Auditoría UX-DX/` (6 notas: Resumen + Super Admin, Admin, Docente, Estudiante, Apoderado). Fecha 2026-11-03. **NO editar el baseline** — es el checklist contra el que se mide.
+
+**Roles.** Usuario = implementa. PM = cross-check contra código, trackea, re-audita y reporta resuelto/parcial/pendiente.
+
+**Metodología del re-estudio.**
+1. Antes de implementar un actor: cross-check de sus ítems contra el código actual (evitar rehacer lo ya hecho).
+2. Implementar solo lo abierto, con los criterios de aceptación del baseline.
+3. Re-auditar el actor contra la app real (recorrido por Playwright / agentes sintéticos) y emitir veredicto por ítem: **resuelto / parcial / pendiente**, con evidencia.
+4. Registrar veredicto en la columna "Re-auditoría" y en el Log.
+
+**Estados:** ✅ resuelto · 🟡 parcial · ❌ pendiente · ⏳ a verificar.
+
+## Hallazgos transversales
+
+| # | Hallazgo | Hoy (verificado 2026-12-10) | Acción | Re-auditoría |
+|---|---|---|---|---|
+| X1 | `category_map` hardcodeado/duplicado | ✅ 0 en templates | — | — |
+| X2 | Lógica color asistencia triplicada | 🟡 solo 1 rastro en `guardian/dashboard.html.twig` | macro Twig compartida | ⏳ |
+| X3 | Subtítulos repiten heading | ❌ dashboard estudiante muestra grado bajo saludo | eliminar redundantes | ⏳ |
+| X4 | Inline JS (`onclick confirm`) | ❌ quedan 3 | Stimulus `confirm-action` | ⏳ |
+| X5 | SVG inlineados repetidos | ⏳ sin verificar | extraer parcial | ⏳ |
+| X6 | Flash solo en algunos templates | ✅ en `base.html.twig:198` | — | — |
+
+## Actor: Estudiante (verificado)
+
+| ID | Qué | Hoy | Criterio de aceptación (baseline) | Re-auditoría |
+|---|---|---|---|---|
+| E-01 | Estado académico al entrar | ❌ grado+Promedio+quick links siguen | 2 stats (cursos, asistencia%), borde por curso, CTA si vacío | ⏳ |
+| E-02 | Explorar e inscribirme | ❌ recomendados en sección aparte (l.63) + "Todos" (l.113) | recomendados en el mismo grid, filtro área+texto, CTA inscribir, banner periodo cerrado | ⏳ |
+| E-03 | Asistencia por curso | 🟡 conteos presentes, sin % rojo<75 | % rojo <75%, asistido/total + fechas, sin click extra | ⏳ |
+| E-04 | Perfil de intereses | ✅ en `student/profile.html.twig` | form en perfil, slider 0-5, sin JS inline | ⏳ |
+| E-05 | Asistente IA | ✅ FAB + limpiar en `courses.html.twig:163-186` | FAB en catálogo, historial persiste, limpiar, <5s | ⏳ |
+
+## Actores por verificar (a completar en su turno)
+
+- **Super Admin** — SA-01..04 (tabla 5 columnas, onboard sin panel, toggle con confirm, editar colegio).
+- **Admin** — AD-01..06 (dashboard operativo, período, inscripción masiva, import CSV con feedback, reportes con tabs, email blast).
+- **Docente** — D-01..04 (tarjetas compactas 1 CTA, asistencia 1 pantalla, reporte con export, crear/editar curso).
+- **Apoderado** — A-01..03 (asistencia pupilos con color, detalle sesiones, docente por curso).
+
+## Orden propuesto
+
+1. **Estudiante** (más visible, ya scoped): E-01, E-02, E-03 + X3. Re-auditar Estudiante.
+2. **Docente** (operativo diario): D-01..04. Re-auditar.
+3. **Admin / Super Admin** (gestión): AD, SA. Re-auditar.
+4. **Apoderado** + transversales restantes (X2, X4, X5). Re-auditoría final completa.
+
+## Log
+
+- **L1 (2026-12-10).** Usuario: «La idea es que realizáramos estos cambios en función a ese estudio y luego aplicáramos nuevamente el estudio para ver si es que estaban resueltas.» Objetivo: loop implementar → re-auditar.
+- **L2 (2026-12-10).** Localizada la auditoría en Obsidian. Cross-check inicial: X1 y X6 ya resueltos; E-04 y E-05 ya implementados; E-01/E-02 pendientes, E-03 parcial. Confirma que el cross-check previo es obligatorio.

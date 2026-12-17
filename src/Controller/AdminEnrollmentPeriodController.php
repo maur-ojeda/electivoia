@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Service\TenantContext;
+use App\Time\ChileTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,8 +34,9 @@ class AdminEnrollmentPeriodController extends AbstractController
             $startRaw = $request->request->get('enrollmentStart');
             $endRaw = $request->request->get('enrollmentEnd');
 
-            $school->setEnrollmentStart($startRaw ? new \DateTimeImmutable($startRaw) : null);
-            $school->setEnrollmentEnd($endRaw ? new \DateTimeImmutable($endRaw) : null);
+            // The datetime-local input carries Chilean wall time; store it in UTC.
+            $school->setEnrollmentStart(ChileTime::toUtc(\is_string($startRaw) ? $startRaw : null));
+            $school->setEnrollmentEnd(ChileTime::toUtc(\is_string($endRaw) ? $endRaw : null));
 
             $em->flush();
             $this->addFlash('success', 'Período de inscripción actualizado.');
