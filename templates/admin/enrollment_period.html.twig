@@ -60,7 +60,9 @@
 			</button>
 			<button type="button"
 				class="text-gray-900 bg-white border border-gray-300 hover:bg-gray-100 font-medium rounded-lg text-sm px-4 py-2.5 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
-				onclick="document.querySelector('[name=enrollmentStart]').value='';document.querySelector('[name=enrollmentEnd]').value=''">
+				data-controller="reset-fields"
+				data-action="click->reset-fields#clear"
+				data-reset-fields-fields-value="enrollmentStart enrollmentEnd">
 				Limpiar fechas
 			</button>
 		</div>
