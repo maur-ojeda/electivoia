@@ -74,6 +74,17 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      # The test suite builds its schema with schema:create, which never exercises
+      # the migrations. This runs them on an empty database, as a new install does,
+      # and fails if the result does not match the entities.
+      - name: Migrate an empty database and validate the schema
+        env:
+          TEST_TOKEN: _migrations
+        run: |
+          bin/console doctrine:database:create --env=test
+          bin/console doctrine:migrations:migrate --env=test --no-interaction --all-or-nothing
+          bin/console doctrine:schema:validate --env=test
+
       - name: Create test database and load seed
         env:
           USABILITY_SEED_ENABLED: '1'
