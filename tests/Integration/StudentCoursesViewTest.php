@@ -75,6 +75,20 @@ class StudentCoursesViewTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testInterestsLinkLivesInTheHeaderAndDoesNotFloatOverTheCards(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $student = $this->createStudent($school, 'e04-student');
+
+        $this->client->loginUser($student, 'main');
+        $crawler = $this->client->request('GET', '/student/courses');
+
+        $this->assertResponseIsSuccessful();
+        $link = $crawler->filter('div[class*="lg:ml-64"] a[href="/student/profile"]');
+        $this->assertSame(1, $link->count(), 'E-04: the catalog keeps one link to the interests profile.');
+        $this->assertSame(0, $link->closest('div.fixed')?->count() ?? 0, 'E-04: the link must not float over the course cards.');
+    }
+
     public function testRecommendationsAppearInTheSameGridWithReasonAndPrimaryEnrollCta(): void
     {
         $school = $this->getSchool('liceo-ficticio-electivoia');

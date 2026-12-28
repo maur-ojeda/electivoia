@@ -2,8 +2,13 @@
 {% block title %}Explorar cursos — ElectivoIA{% endblock %}
 
 {% block content %}
-<div class="mb-6">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 	<h1 class="text-2xl font-bold text-gray-900 dark:text-white">Explorar cursos</h1>
+	<a href="{{ path('student_profile') }}"
+		class="inline-flex items-center gap-2 text-white bg-purple-700 hover:bg-purple-800 font-medium rounded-lg text-sm px-4 py-2 dark:bg-purple-600 dark:hover:bg-purple-700">
+		<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+		Mis intereses
+	</a>
 </div>
 
 {# Enrollment period banner #}
@@ -142,14 +147,5 @@
 				class="text-white bg-blue-700 hover:bg-blue-800 rounded-lg px-3 py-2 text-sm dark:bg-blue-600 dark:hover:bg-blue-700">→</button>
 		</form>
 	</div>
-</div>
-
-{# Interests link — the form lives in /student/profile #}
-<div class="fixed bottom-6 left-6 z-40">
-	<a href="{{ path('student_profile') }}"
-		class="inline-flex items-center gap-2 text-white bg-purple-700 hover:bg-purple-800 font-medium rounded-lg text-sm px-4 py-2.5 shadow-lg dark:bg-purple-600 dark:hover:bg-purple-700">
-		<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
-		Mis intereses
-	</a>
 </div>
 {% endblock %}
