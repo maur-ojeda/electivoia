@@ -140,11 +140,16 @@
 				</div>
 			</div>
 		</div>
+		<label data-chatbot-target="consentBox"
+			class="flex items-start gap-2 px-3 py-2 border-t border-yellow-300 bg-yellow-50 text-xs text-yellow-900 dark:bg-gray-700 dark:text-yellow-300">
+			<input type="checkbox" data-chatbot-target="consent" data-action="change->chatbot#acceptConsent" class="mt-0.5 rounded">
+			<span>Este asistente usa un servicio externo de IA. <strong>Acepto</strong> no escribir datos personales (nombre, RUT, correo, teléfono, dirección ni datos de salud).</span>
+		</label>
 		<form data-action="submit->chatbot#send" class="flex gap-2 p-3 border-t border-gray-200 dark:border-gray-700">
-			<input data-chatbot-target="input" type="text" placeholder="Escribe tu pregunta…"
+			<input data-chatbot-target="input" type="text" disabled placeholder="Escribe tu pregunta…"
 				class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-			<button type="submit"
-				class="text-white bg-blue-700 hover:bg-blue-800 rounded-lg px-3 py-2 text-sm dark:bg-blue-600 dark:hover:bg-blue-700">→</button>
+			<button type="submit" data-chatbot-target="submit" disabled
+				class="text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg px-3 py-2 text-sm dark:bg-blue-600 dark:hover:bg-blue-700">→</button>
 		</form>
 	</div>
 </div>

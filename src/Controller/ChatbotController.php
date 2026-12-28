@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Repository\EnrollmentRepository;
 use App\Service\GeminiChatbotService;
+use App\Service\PersonalDataDetector;
 use App\Service\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -39,9 +40,17 @@ class ChatbotController extends AbstractController
             return $this->json(['success' => false, 'message' => 'Debes iniciar sesión para usar el asistente.'], 401);
         }
 
-        $studentContext = $this->buildStudentContext($user);
+        if (true !== ($data['consent'] ?? null)) {
+            return $this->json(['success' => false, 'message' => 'Para usar el asistente debes aceptar el aviso sobre datos personales.']);
+        }
 
         $userMessage = trim($data['message']);
+
+        if ((new PersonalDataDetector())->detect($userMessage, $user instanceof \App\Entity\User ? $user->getFullName() : null)) {
+            return $this->json(['success' => false, 'message' => '⚠️ Parece que estás enviando datos personales (nombre, RUT, correo, teléfono o dirección). No enviamos tu mensaje: quita esos datos e inténtalo de nuevo.']);
+        }
+
+        $studentContext = $this->buildStudentContext($user);
         $session = $this->requestStack->getSession();
         $history = $session->get(self::SESSION_KEY, []);
 
@@ -88,7 +97,6 @@ class ChatbotController extends AbstractController
         $enrollmentOpen = null === $school || $school->isEnrollmentOpen();
 
         return [
-            'name' => $user->getFullName() ?? 'Estudiante',
             'grade' => $user->getGrade() ?? 'No especificado',
             'interests' => $interests,
             'enrolledCourses' => $enrolledCourses,

@@ -433,6 +433,7 @@ INSTRUCCIONES:
 - NUNCA inscribas sin confirmación explícita del estudiante.
 - Si el estudiante pregunta por temas no relacionados con cursos, profesores, horarios o inscripciones, responde amablemente: "¡Ups! Solo puedo ayudarte con temas de cursos electivos, profesores, horarios e inscripciones. ¿Quieres que te ayude a encontrar un curso?" No intentes responder preguntas fuera de este alcance.
 - Si el estudiante pide desinscribirse o darse de baja de un curso, indícale amablemente que debe ir a su perfil para gestionar sus inscripciones. NUNCA intentes desinscribir al estudiante.
+- Nunca pidas datos personales. Si el estudiante escribe alguno (nombre, RUT, correo, teléfono, dirección, salud o datos de su familia), dile primero que parece que está enviando datos personales y que no debe hacerlo, y no los repitas en tu respuesta.
 - Mantén las respuestas concisas pero informativas (máximo 3-4 párrafos).
 - Usa emojis ocasionalmente para ser más amigable 😊
 
@@ -447,7 +448,6 @@ PROMPT;
 
         $lines = [];
         $lines[] = 'CONTEXTO DEL ESTUDIANTE:';
-        $lines[] = '- Nombre: '.($studentContext['name'] ?? 'Estudiante');
         $lines[] = '- Curso: '.($studentContext['grade'] ?? 'No especificado');
 
         // Interests: array like ['Filosofía' => 4, 'Artes' => 5]
