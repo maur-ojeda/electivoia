@@ -21,7 +21,7 @@ class ChatbotControllerTest extends TestCase
     {
         $controller = $this->createController(user: null);
 
-        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola']));
+        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola', 'consent' => true]));
         $request->headers->set('Content-Type', 'application/json');
 
         $response = $controller->chat($request, $this->createMock(GeminiChatbotService::class));
@@ -62,14 +62,14 @@ class ChatbotControllerTest extends TestCase
                 $this->equalTo('¿Qué cursos hay?'),
                 $this->anything(),
                 $this->callback(function ($context) {
-                    return 'Juan Pérez' === $context['name']
+                    return !array_key_exists('name', $context)
                         && '3B' === $context['grade'];
                 }),
                 $this->identicalTo($user)
             )
             ->willReturn(['success' => true, 'message' => 'Tenemos varios cursos.']);
 
-        $request = new Request([], [], [], [], [], [], json_encode(['message' => '¿Qué cursos hay?']));
+        $request = new Request([], [], [], [], [], [], json_encode(['message' => '¿Qué cursos hay?', 'consent' => true]));
         $request->headers->set('Content-Type', 'application/json');
 
         $response = $controller->chat($request, $chatbotService);
@@ -78,6 +78,33 @@ class ChatbotControllerTest extends TestCase
         $data = json_decode($response->getContent(), true);
         $this->assertTrue($data['success']);
         $this->assertEquals('Tenemos varios cursos.', $data['message']);
+    }
+
+    public function testMessageWithoutConsentNeverReachesTheAssistant(): void
+    {
+        $controller = $this->createController(user: $this->createMock(User::class));
+        $chatbotService = $this->createMock(GeminiChatbotService::class);
+        $chatbotService->expects($this->never())->method('chat');
+
+        $request = new Request([], [], [], [], [], [], json_encode(['message' => '¿Qué cursos hay?']));
+        $response = $controller->chat($request, $chatbotService);
+
+        $this->assertStringContainsString('aceptar', json_decode($response->getContent(), true)['message']);
+    }
+
+    public function testPersonalDataIsBlockedAndNotStored(): void
+    {
+        $controller = $this->createController(user: $this->createMock(User::class));
+        $chatbotService = $this->createMock(GeminiChatbotService::class);
+        $chatbotService->expects($this->never())->method('chat');
+
+        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'mi rut es 21.345.678-9', 'consent' => true]));
+        $response = $controller->chat($request, $chatbotService);
+
+        $data = json_decode($response->getContent(), true);
+        $this->assertFalse($data['success']);
+        $this->assertStringContainsString('datos personales', $data['message']);
+        $this->assertEmpty($this->controllerRequest->getSession()->get('chatbot_history'));
     }
 
     public function testHistoryIsStoredInSession(): void
@@ -92,7 +119,7 @@ class ChatbotControllerTest extends TestCase
             ->willReturn(['success' => true, 'message' => 'Respuesta 1']);
 
         // First message
-        $request1 = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola']));
+        $request1 = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola', 'consent' => true]));
         $request1->headers->set('Content-Type', 'application/json');
         $controller->chat($request1, $chatbotService);
 
@@ -145,7 +172,7 @@ class ChatbotControllerTest extends TestCase
                 return ['success' => true, 'message' => 'Ok'];
             });
 
-        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola']));
+        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola', 'consent' => true]));
         $request->headers->set('Content-Type', 'application/json');
         $controller->chat($request, $chatbotService);
 
@@ -173,7 +200,7 @@ class ChatbotControllerTest extends TestCase
                 return ['success' => true, 'message' => 'Ok'];
             });
 
-        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola']));
+        $request = new Request([], [], [], [], [], [], json_encode(['message' => 'Hola', 'consent' => true]));
         $request->headers->set('Content-Type', 'application/json');
         $controller->chat($request, $chatbotService);
 

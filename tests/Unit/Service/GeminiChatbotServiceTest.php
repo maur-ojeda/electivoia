@@ -212,7 +212,10 @@ class GeminiChatbotServiceTest extends TestCase
         $this->assertTrue($result['success']);
 
         $systemPrompt = $capturedMessages[0]['content'];
-        $this->assertStringContainsString('Juan Pérez', $systemPrompt);
+        // S04: the student's name never leaves the application.
+        $payload = json_encode($capturedMessages, \JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('Juan', $payload);
+        $this->assertStringNotContainsString('Pérez', $payload);
         $this->assertStringContainsString('3B', $systemPrompt);
         $this->assertStringContainsString('Filosofía (nivel 4)', $systemPrompt);
         $this->assertStringContainsString('Artes (nivel 5)', $systemPrompt);
@@ -328,7 +331,7 @@ class GeminiChatbotServiceTest extends TestCase
         $capturedMessages = [];
         $this->mockStreamingWithCapture('Respuesta', $capturedMessages);
 
-        $history = [['user' => 'Hola', 'bot' => '¡Hola Juan!']];
+        $history = [['user' => 'Hola', 'bot' => '¡Hola!']];
 
         $studentContext = [
             'name' => 'Juan Pérez',
@@ -345,7 +348,10 @@ class GeminiChatbotServiceTest extends TestCase
         // system + 1 history turn (user+assistant) + current = 4
         $this->assertCount(4, $capturedMessages);
         $systemPrompt = $capturedMessages[0]['content'];
-        $this->assertStringContainsString('Juan Pérez', $systemPrompt);
+        // S04: the student's name never leaves the application.
+        $payload = json_encode($capturedMessages, \JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('Juan', $payload);
+        $this->assertStringNotContainsString('Pérez', $payload);
     }
 
     public function testSystemPromptContainsUnenrollRefusal(): void

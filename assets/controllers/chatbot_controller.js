@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static targets = ['input', 'messages', 'widget'];
+    static targets = ['input', 'messages', 'widget', 'consent', 'consentBox', 'submit'];
     static values = { url: String, clearUrl: String };
 
     toggle() {
@@ -11,10 +11,20 @@ export default class extends Controller {
         }
     }
 
+    acceptConsent() {
+        const accepted = this.consentTarget.checked;
+        this.inputTarget.disabled = !accepted;
+        this.submitTarget.disabled = !accepted;
+        if (accepted) {
+            this.consentBoxTarget.classList.add('hidden');
+            this.inputTarget.focus();
+        }
+    }
+
     async send(event) {
         event.preventDefault();
         const message = this.inputTarget.value.trim();
-        if (!message) return;
+        if (!message || !this.consentTarget.checked) return;
 
         this.inputTarget.value = '';
         this.addMessage(message, 'user');
@@ -28,7 +38,7 @@ export default class extends Controller {
             const response = await fetch(this.urlValue, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message }),
+                body: JSON.stringify({ message, consent: this.consentTarget.checked }),
                 signal: controller.signal,
             });
             clearTimeout(timeoutId);
@@ -75,7 +85,11 @@ export default class extends Controller {
     addMessage(text, role) {
         const div = document.createElement('div');
         div.className = `chat ${role === 'user' ? 'chat-end' : 'chat-start'} mb-2`;
-        div.innerHTML = `<div class="chat-bubble ${role === 'user' ? 'chat-bubble-primary' : 'chat-bubble-ghost'} text-sm">${text}</div>`;
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${role === 'user' ? 'chat-bubble-primary' : 'chat-bubble-ghost'} text-sm whitespace-pre-line`;
+        // textContent: neither the user nor the AI reply can inject HTML.
+        bubble.textContent = text;
+        div.appendChild(bubble);
         this.messagesTarget.appendChild(div);
         this.messagesTarget.scrollTop = this.messagesTarget.scrollHeight;
     }

@@ -13,7 +13,7 @@ class ChatbotControllerIntegrationTest extends WebTestCase
 
         $client->request('POST', '/api/chatbot', [], [], [
             'CONTENT_TYPE' => 'application/json',
-        ], json_encode(['message' => 'Hola']));
+        ], json_encode(['message' => 'Hola', 'consent' => true]));
 
         $this->assertEquals(401, $client->getResponse()->getStatusCode());
         $data = json_decode($client->getResponse()->getContent(), true);
@@ -46,7 +46,7 @@ class ChatbotControllerIntegrationTest extends WebTestCase
 
         $client->request('POST', '/api/chatbot', [], [], [
             'CONTENT_TYPE' => 'application/json',
-        ], json_encode(['message' => 'Hola']));
+        ], json_encode(['message' => 'Hola', 'consent' => true]));
 
         $this->assertEquals(200, $client->getResponse()->getStatusCode());
         $data = json_decode($client->getResponse()->getContent(), true);
