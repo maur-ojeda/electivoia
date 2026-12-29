@@ -48,4 +48,40 @@ class AdminEnrollmentPeriodController extends AbstractController
             'school' => $school,
         ]);
     }
+
+    #[Route('/registration', name: '_registration', methods: ['POST'])]
+    public function registration(Request $request, EntityManagerInterface $em): Response
+    {
+        $school = $this->tenantContext->getCurrentSchool();
+
+        if (null === $school) {
+            $this->addFlash('error', 'No hay colegio asignado a tu cuenta.');
+
+            return $this->redirectToRoute('admin_user_index');
+        }
+
+        if (!$this->isCsrfTokenValid('registration_period', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'La sesión del formulario venció. Intenta de nuevo.');
+
+            return $this->redirectToRoute('admin_enrollment_period');
+        }
+
+        $startRaw = $request->request->get('registrationStart');
+        $endRaw = $request->request->get('registrationEnd');
+        $start = ChileTime::toUtc(\is_string($startRaw) ? $startRaw : null);
+        $end = ChileTime::toUtc(\is_string($endRaw) ? $endRaw : null);
+
+        if (null !== $start && null !== $end && $end <= $start) {
+            $this->addFlash('error', 'El cierre del registro debe ser posterior al inicio.');
+
+            return $this->redirectToRoute('admin_enrollment_period');
+        }
+
+        $school->setRegistrationStart($start);
+        $school->setRegistrationEnd($end);
+        $em->flush();
+        $this->addFlash('success', 'Período de registro actualizado.');
+
+        return $this->redirectToRoute('admin_enrollment_period');
+    }
 }

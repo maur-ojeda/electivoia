@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+{% block title %}Registro cerrado — {{ school.name }} — ElectivoIA{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center py-8">
+	<div class="w-full max-w-lg bg-white rounded-lg shadow dark:bg-gray-800 p-6 text-center">
+		<h2 class="text-2xl font-bold text-gray-900 dark:text-white">El registro está cerrado</h2>
+		<p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
+			{{ school.name }} no está recibiendo cuentas nuevas en este momento.
+			{% if school.registrationStart and school.registrationEnd and date(school.registrationStart) > date() %}
+				Abre el {{ school.registrationStart|chile_date('d/m/Y H:i') }}.
+			{% endif %}
+		</p>
+		<p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Si ya tienes una cuenta o el colegio te cargó, ingresa con tu RUT.</p>
+		<a href="{{ path('app_login') }}" class="inline-block mt-4 text-blue-600 hover:underline dark:text-blue-400">Ir a ingresar</a>
+	</div>
+</div>
+{% endblock %}
