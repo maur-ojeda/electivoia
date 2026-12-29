@@ -36,6 +36,12 @@ class School
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $enrollmentEnd = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $registrationStart = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $registrationEnd = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -145,6 +151,45 @@ class School
         }
 
         return true;
+    }
+
+    public function getRegistrationStart(): ?\DateTimeImmutable
+    {
+        return $this->registrationStart;
+    }
+
+    public function setRegistrationStart(?\DateTimeImmutable $registrationStart): static
+    {
+        $this->registrationStart = $registrationStart;
+
+        return $this;
+    }
+
+    public function getRegistrationEnd(): ?\DateTimeImmutable
+    {
+        return $this->registrationEnd;
+    }
+
+    public function setRegistrationEnd(?\DateTimeImmutable $registrationEnd): static
+    {
+        $this->registrationEnd = $registrationEnd;
+
+        return $this;
+    }
+
+    /**
+     * Whether students may create their own account. Unlike enrollment, this is
+     * closed unless both dates are set: an unconfigured school must not accept
+     * accounts from anyone who knows its address.
+     */
+    public function isRegistrationOpen(): bool
+    {
+        if (null === $this->registrationStart || null === $this->registrationEnd) {
+            return false;
+        }
+        $now = new \DateTimeImmutable();
+
+        return $now >= $this->registrationStart && $now <= $this->registrationEnd;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

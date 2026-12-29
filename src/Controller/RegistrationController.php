@@ -32,6 +32,13 @@ class RegistrationController extends AbstractController
             throw $this->createNotFoundException('El colegio no existe o no está activo.');
         }
 
+        // Checked before reading the form, so a POST is rejected too.
+        if (!$school->isRegistrationOpen()) {
+            return $this->render('security/register_closed.html.twig', [
+                'school' => $school,
+            ], new Response(status: Response::HTTP_FORBIDDEN));
+        }
+
         $errors = [];
 
         if ($request->isMethod('POST')) {
