@@ -14,21 +14,15 @@ final class Version20251101150915 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return '';
+        return 'No-op: duplicaba Version20251101141941';
     }
 
+    // Kept so databases that already recorded this version stay consistent.
     public function up(Schema $schema): void
     {
-        // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE "user" ADD full_name VARCHAR(255) DEFAULT NULL');
-        $this->addSql('ALTER TABLE "user" ADD rut VARCHAR(12) DEFAULT NULL');
     }
 
     public function down(Schema $schema): void
     {
-        // this down() migration is auto-generated, please modify it to your needs
-        $this->addSql('CREATE SCHEMA public');
-        $this->addSql('ALTER TABLE "user" DROP full_name');
-        $this->addSql('ALTER TABLE "user" DROP rut');
     }
 }
