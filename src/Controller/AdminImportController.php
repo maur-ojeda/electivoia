@@ -50,10 +50,12 @@ class AdminImportController extends AbstractController
             $errors = [];
             $lineNumber = 0;
 
-            // Skip header row
-            fgetcsv($handle);
+            // The header row is skipped, but it tells the separator: Excel with
+            // a Chilean locale writes ';' and uses the comma for decimals.
+            $header = (string) fgets($handle);
+            $separator = substr_count($header, ';') > substr_count($header, ',') ? ';' : ',';
 
-            while (($row = fgetcsv($handle, 1000, ',')) !== false) {
+            while (($row = fgetcsv($handle, 1000, $separator)) !== false) {
                 ++$lineNumber;
 
                 // Support semicolon separator fallback
@@ -65,6 +67,15 @@ class AdminImportController extends AbstractController
                     $errors[] = "Línea {$lineNumber}: formato incorrecto (se esperan al menos 3 columnas).";
                     continue;
                 }
+
+                // Excel's plain "CSV" export is Windows-1252, which the database
+                // rejects as soon as a name has an accent or an ñ.
+                $row = array_map(
+                    static fn (?string $value): string => mb_check_encoding((string) $value, 'UTF-8')
+                        ? (string) $value
+                        : mb_convert_encoding((string) $value, 'UTF-8', 'Windows-1252'),
+                    $row,
+                );
 
                 [$rut, $fullName, $grade] = array_map('trim', $row);
                 $rut = \App\Security\AppUserProvider::normalizeRut($rut);

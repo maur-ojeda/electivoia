@@ -33,12 +33,16 @@ class ChangePasswordController extends AbstractController
         $newPassword = (string) $request->request->get('new_password', '');
         $confirm = (string) $request->request->get('confirm_password', '');
 
-        $rutDigits = preg_replace('/[^0-9Kk]/', '', $user->getRut() ?? '');
+        // Compared without the check digit: that number alone is the initial
+        // password of a CSV import. Separators are stripped from both sides so
+        // "12.345.678" does not slip through.
+        $rutBody = explode('-', $user->getRut() ?? '')[0];
+        $compact = preg_replace('/[.\-\s]/', '', $newPassword);
 
         $error = match (true) {
             strlen($newPassword) < 8 => 'La contraseña debe tener al menos 8 caracteres.',
             $newPassword !== $confirm => 'Las contraseñas no coinciden.',
-            str_contains($newPassword, $rutDigits) && strlen($rutDigits) >= 7 => 'La contraseña no puede contener tu RUT.',
+            strlen($rutBody) >= 7 && str_contains($compact, $rutBody) => 'La contraseña no puede contener tu RUT.',
             default => null,
         };
 
