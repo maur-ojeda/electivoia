@@ -5,6 +5,7 @@ namespace App\Tests\Integration;
 use App\Entity\School;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -95,6 +96,35 @@ class ForcePasswordChangeTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $body = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('RUT', $body, 'S01: contraseña con RUT debe mostrar error.');
+    }
+
+    #[DataProvider('rutBodyPasswords')]
+    public function testChangePasswordRejectsRutWithoutCheckDigit(string $format): void
+    {
+        $user = $this->createUser('s01-rut-body', mustChange: true);
+        $body = explode('-', (string) $user->getRut())[0];
+        $badPassword = match ($format) {
+            'plain' => $body,
+            'dotted' => number_format((int) $body, 0, ',', '.'),
+            'wrapped' => 'clave'.$body,
+        };
+
+        $this->client->loginUser($user, 'main');
+        $this->client->request('POST', '/change-password', [
+            'new_password' => $badPassword,
+            'confirm_password' => $badPassword,
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('no puede contener tu RUT', (string) $this->client->getResponse()->getContent());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function rutBodyPasswords(): iterable
+    {
+        yield 'the CSV initial password' => ['plain'];
+        yield 'with thousands dots' => ['dotted'];
+        yield 'inside other text' => ['wrapped'];
     }
 
     public function testChangePasswordRejectsMismatch(): void
