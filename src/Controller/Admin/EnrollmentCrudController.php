@@ -170,6 +170,9 @@ class EnrollmentCrudController extends AbstractCrudController
         }
 
         return $actions
+            // The generic form would skip capacity, period and counter rules.
+            // Admins enroll through "Inscripción masiva".
+            ->disable(Action::NEW)
             ->remove(Crud::PAGE_INDEX, Action::EDIT)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->update(Crud::PAGE_INDEX, Action::DELETE, function (Action $action) {

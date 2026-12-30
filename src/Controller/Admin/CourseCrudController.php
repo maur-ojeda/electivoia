@@ -7,6 +7,7 @@ use App\Entity\Course;
 use App\Entity\Enrollment;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
@@ -131,7 +132,20 @@ class CourseCrudController extends AbstractCrudController
                 ->setFormTypeOption('view_timezone', 'America/Santiago'),
             BooleanField::new('isActive', 'Activo'),
             AssociationField::new('teacher', 'Profesor')
-                ->setCrudController(UserCrudController::class),
+                ->setCrudController(UserCrudController::class)
+                ->setFormTypeOption('query_builder', function (EntityRepository $repository): QueryBuilder {
+                    $qb = $repository->createQueryBuilder('u')
+                        ->where('json_array_contains(u.roles, :role) = true')
+                        ->setParameter('role', 'ROLE_TEACHER')
+                        ->orderBy('u.fullName', 'ASC');
+
+                    if ($this->tenantContext->hasSchool() && !$this->isGranted('ROLE_SUPER_ADMIN')) {
+                        $qb->andWhere('u.school = :school')
+                            ->setParameter('school', $this->tenantContext->getCurrentSchool());
+                    }
+
+                    return $qb;
+                }),
 
             ChoiceField::new('targetGrades', 'Cursos Destinados')
                 ->setChoices(self::CHILEAN_GRADES)

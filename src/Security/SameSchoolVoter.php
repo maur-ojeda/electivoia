@@ -17,7 +17,7 @@ class SameSchoolVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return self::ATTRIBUTE === $attribute && null !== $subject;
+        return self::ATTRIBUTE === $attribute;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
@@ -25,6 +25,13 @@ class SameSchoolVoter extends Voter
         $user = $token->getUser();
         if (!$user instanceof User) {
             return false;
+        }
+
+        // No record yet: EasyAdmin asks before building a "new" form. Nothing
+        // belongs to another school at that point; the CRUD controllers assign
+        // the school on save and scope every association field.
+        if (null === $subject) {
+            return true;
         }
 
         // Super admins bypass all school checks
