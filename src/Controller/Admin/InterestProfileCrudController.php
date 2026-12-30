@@ -7,6 +7,8 @@ use App\Service\TenantContext;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
@@ -31,6 +33,12 @@ class InterestProfileCrudController extends AbstractCrudController
             ->setEntityLabelInSingular('Perfil IA')
             ->setEntityLabelInPlural('Perfiles IA')
             ->setEntityPermission('SAME_SCHOOL');
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        // Profiles are filled in by students; the form here has no fields.
+        return $actions->disable(Action::NEW);
     }
 
     public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder

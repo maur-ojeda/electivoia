@@ -239,6 +239,7 @@ class TeacherController extends AbstractController
                 'present' => $present,
                 'absent' => $absent,
                 'justified' => $justified,
+                'late' => $late,
                 'percentage' => $percentage,
             ];
         }

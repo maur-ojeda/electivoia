@@ -63,6 +63,10 @@ class UserCrudController extends AbstractCrudController
         }
 
         $this->hashPasswordIfRequired($entity);
+        // The default password derives from the RUT: force a change on first use.
+        if ($entity instanceof User) {
+            $entity->setMustChangePassword(true);
+        }
         parent::persistEntity($entityManager, $entity);
 
         // Flash message con la contraseña generada para el admin
