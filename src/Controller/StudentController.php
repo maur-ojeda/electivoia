@@ -144,10 +144,8 @@ class StudentController extends AbstractController
 
         // Recomendaciones
         $recommendations = $recommendationService->getForStudentWithReasons($student);
-        $enrolledCourseIds = array_map(
-            fn (Enrollment $e) => $e->getCourse()->getId(),
-            $em->getRepository(Enrollment::class)->findBy(['student' => $student])
-        );
+        $enrollments = $em->getRepository(Enrollment::class)->findBy(['student' => $student]);
+        $enrolledCourseIds = array_map(fn (Enrollment $e) => $e->getCourse()->getId(), $enrollments);
 
         $interests = $student->getInterestProfile()?->getInterests() ?? [];
 
@@ -157,6 +155,13 @@ class StudentController extends AbstractController
             // Doctrine ya trajo los enrollments gracias al fetch join
             $enrollmentsByCourse[$course->getId()] = $course->getEnrollments()->toArray();
         }
+
+        // Courses that match the student's interests come first, best match on top.
+        $rank = [];
+        foreach ($recommendations as $position => $item) {
+            $rank[$item['course']->getId()] = $position;
+        }
+        usort($courses, fn (Course $a, Course $b): int => ($rank[$a->getId()] ?? \PHP_INT_MAX) <=> ($rank[$b->getId()] ?? \PHP_INT_MAX));
 
         $currentSchool = $this->tenantContext->getCurrentSchool();
         $enrollmentOpen = null === $currentSchool || $currentSchool->isEnrollmentOpen();
@@ -168,6 +173,9 @@ class StudentController extends AbstractController
             'showAvailableOnly' => $showAvailableOnly,
             'recommendations' => $recommendations,
             'enrolledCourseIds' => $enrolledCourseIds,
+            'myEnrollments' => $enrollments,
+            'needsInterests' => [] === $interests,
+            'editInterests' => $request->query->has('intereses'),
             'interests' => $interests,
             'allCategories' => $allCategories,
             'selectedCategory' => $selectedCategory,
@@ -205,6 +213,10 @@ class StudentController extends AbstractController
             default => 'error',
         };
         $this->addFlash($flashType, $result->message);
+        if ($result->success) {
+            // Lets the catalog highlight and celebrate the course just taken.
+            $this->addFlash('enrolled', (string) $course->getId());
+        }
 
         return $this->redirectToRoute('student_courses');
     }
@@ -241,10 +253,8 @@ class StudentController extends AbstractController
             return $this->redirectToRoute('student_courses');
         }
 
-        return $this->render('student/profile.html.twig', [
-            'profile' => $profile,
-            'interests' => $profile->getInterests() ?? [],
-        ]);
+        // Interests are edited in the dialog on the catalog; there is no page of their own.
+        return $this->redirectToRoute('student_courses', ['intereses' => 1]);
     }
 
     #[Route('/attendance', name: 'attendance')]

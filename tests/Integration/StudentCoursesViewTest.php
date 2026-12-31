@@ -75,18 +75,21 @@ class StudentCoursesViewTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testInterestsLinkLivesInTheHeaderAndDoesNotFloatOverTheCards(): void
+    public function testOldProfilePageSendsToTheInterestsDialog(): void
     {
         $school = $this->getSchool('liceo-ficticio-electivoia');
         $student = $this->createStudent($school, 'e04-student');
+        $this->createInterestProfile($student, ['Artes' => 5]);
 
         $this->client->loginUser($student, 'main');
-        $crawler = $this->client->request('GET', '/student/courses');
+        $this->client->request('GET', '/student/profile');
+        $this->assertResponseRedirects('/student/courses?intereses=1');
+        $crawler = $this->client->followRedirect();
 
-        $this->assertResponseIsSuccessful();
-        $link = $crawler->filter('div[class*="lg:ml-64"] a[href="/student/profile"]');
-        $this->assertSame(1, $link->count(), 'E-04: the catalog keeps one link to the interests profile.');
-        $this->assertSame(0, $link->closest('div.fixed')?->count() ?? 0, 'E-04: the link must not float over the course cards.');
+        $this->assertSame('true', $crawler->filter('[data-controller="onboarding"]')->attr('data-onboarding-editing-value'));
+        $this->assertSame(['Artes'], $crawler->filter('dialog input[checked]')->each(
+            fn ($input): string => str_replace(['interests[', ']'], '', (string) $input->attr('name'))
+        ));
     }
 
     public function testRecommendationsAppearInTheSameGridWithReasonAndPrimaryEnrollCta(): void
@@ -103,7 +106,7 @@ class StudentCoursesViewTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $crawler = $this->client->getCrawler();
-        $content = $crawler->filter('div[class*="lg:ml-64"]');
+        $content = $crawler->filter('#contenido');
         $this->assertGreaterThan(0, $content->count());
         $html = (string) $content->html();
         $text = $content->text();
@@ -114,31 +117,62 @@ class StudentCoursesViewTest extends WebTestCase
         $this->assertStringContainsString('ZZ E02 Other Ciencias', $text);
 
         // Recommended course is highlighted and its reason is visible in the same card.
-        $recommendedCard = $content->filterXPath('//h3[contains(., "ZZ E02 Recommended Artes")]/ancestor::div[contains(@class, "border-2")][1]');
-        $otherCard = $content->filterXPath('//h3[contains(., "ZZ E02 Other Ciencias")]/ancestor::div[contains(@class, "border-2")][1]');
+        $recommendedCard = $content->filterXPath('//h3[contains(., "ZZ E02 Recommended Artes")]/ancestor::article[1]');
+        $otherCard = $content->filterXPath('//h3[contains(., "ZZ E02 Other Ciencias")]/ancestor::article[1]');
         $this->assertSame(1, $recommendedCard->count());
         $this->assertSame(1, $otherCard->count());
 
         $recommendedHtml = (string) $recommendedCard->html();
         $otherHtml = (string) $otherCard->html();
-        $this->assertStringContainsString('border-blue-300', (string) $recommendedCard->attr('class'), 'E-02: recommended course is highlighted.');
+        $this->assertStringContainsString('es-para-ti', (string) $recommendedCard->attr('class'), 'E-02: recommended course is highlighted.');
         $this->assertStringContainsString('Coincide con tu interés en Artes (nivel 5)', $recommendedHtml, 'E-02: recommendation reason is visible in the card.');
-        $this->assertStringNotContainsString('border-blue-300', (string) $otherCard->attr('class'), 'E-02: regular course keeps the neutral border.');
+        $this->assertStringNotContainsString('es-para-ti', (string) $otherCard->attr('class'), 'E-02: regular course keeps the neutral border.');
         $this->assertStringNotContainsString('★', $otherHtml, 'E-02: regular course has no recommendation reason.');
 
-        // Both courses expose a primary (blue) enroll CTA.
-        $recommendedEnroll = $recommendedCard->filter('form[action^="/student/enroll/"] button[type="submit"]');
-        $otherEnroll = $otherCard->filter('form[action^="/student/enroll/"] button[type="submit"]');
-        $this->assertSame(1, $recommendedEnroll->count());
-        $this->assertSame(1, $otherEnroll->count());
-        $this->assertStringContainsString('bg-blue-700', (string) $recommendedEnroll->attr('class'));
-        $this->assertStringContainsString('bg-blue-700', (string) $otherEnroll->attr('class'), 'E-02: enroll button is the primary CTA of each card.');
+        // Both courses expose the same primary enroll CTA.
+        foreach ([$recommendedCard, $otherCard] as $card) {
+            $this->assertSame(1, $card->filter('form[action^="/student/enroll/"] button.al-accion')->count(), 'E-02: enroll button is the primary CTA of each card.');
+        }
 
-        // Area and text filters live in the same bar.
-        $filterForm = $content->filter('form[method="GET"]');
-        $this->assertSame(1, $filterForm->filter('select[name="category"]')->count(), 'E-02: area filter in the same bar.');
-        $this->assertSame(1, $filterForm->filter('input[name="q"]')->count(), 'E-02: text search in the same bar.');
-        $this->assertSame('Todas las categorías', trim($filterForm->filter('select[name="category"] option')->first()->text()), 'Empty option must name categories, not áreas.');
+        // Category filters and the search box live in the same bar.
+        $bar = $content->filter('.al-filtros');
+        $this->assertSame(1, $bar->filter('form[method="GET"] input[name="q"]')->count(), 'E-02: text search in the same bar.');
+        $this->assertGreaterThan(1, $bar->filter('a.al-chip[href*="category="]')->count(), 'E-02: category filter in the same bar.');
+        $this->assertSame('Todos', trim($bar->filter('a.al-chip')->first()->text()));
+    }
+
+    public function testStudentWithoutElectivesOrProfileIsPushedToAct(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $school->setEnrollmentStart(null);
+        $school->setEnrollmentEnd(new \DateTimeImmutable('+2 days'));
+        $this->em->flush();
+
+        $this->client->loginUser($this->createStudent($school, 'e05-new'), 'main');
+        $crawler = $this->client->request('GET', '/student/courses');
+
+        $this->assertStringContainsString('Aún no tienes electivos', $crawler->filter('.al-urgente')->text());
+        $this->assertSame(1, $crawler->filter('[data-controller="countdown"]')->count());
+        $this->assertSame(7, $crawler->filter('dialog form[action="/student/profile"] input[type="checkbox"]')->count());
+    }
+
+    public function testEnrolledStudentWithProfileSeesNoUrgencyNorWelcome(): void
+    {
+        $school = $this->getSchool('liceo-ficticio-electivoia');
+        $school->setEnrollmentStart(null);
+        $school->setEnrollmentEnd(new \DateTimeImmutable('+2 days'));
+        $this->em->flush();
+        $student = $this->createStudent($school, 'e05-done');
+        $this->createInterestProfile($student, ['Artes' => 5]);
+        $course = $this->createCourse($school, 'ZZ E05 Taken', 'Artes');
+
+        $this->client->loginUser($student, 'main');
+        $this->client->request('POST', '/student/enroll/'.$course->getId());
+        $crawler = $this->client->followRedirect();
+
+        $this->assertSame(0, $crawler->filter('.al-urgente')->count());
+        $this->assertSame(0, $crawler->filter('.al-perfil-aviso')->count());
+        $this->assertStringContainsString('ZZ E05 Taken', $crawler->filter('.al-mios')->text());
     }
 
     public function testClosedEnrollmentPeriodShowsBannerWithReopeningDate(): void
@@ -154,7 +188,7 @@ class StudentCoursesViewTest extends WebTestCase
         $this->client->request('GET', '/student/courses');
 
         $this->assertResponseIsSuccessful();
-        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $content = $this->client->getCrawler()->filter('#contenido');
         $text = $content->text();
 
         $this->assertStringContainsString('El período de inscripción está cerrado.', $text);
@@ -177,7 +211,7 @@ class StudentCoursesViewTest extends WebTestCase
         $this->client->request('GET', '/student/courses');
 
         $this->assertResponseIsSuccessful();
-        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $content = $this->client->getCrawler()->filter('#contenido');
         $text = $content->text();
 
         $expectedLocal = $end->setTimezone(new \DateTimeZone('America/Santiago'));
@@ -200,7 +234,7 @@ class StudentCoursesViewTest extends WebTestCase
         $this->client->request('GET', '/student/courses');
 
         $this->assertResponseIsSuccessful();
-        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $content = $this->client->getCrawler()->filter('#contenido');
         $text = $content->text();
 
         $this->assertStringNotContainsString('El período de inscripción está cerrado.', $text);

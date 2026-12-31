@@ -2,93 +2,51 @@
 {% block title %}Registro — {{ school.name }} — ElectivoIA{% endblock %}
 
 {% block content %}
-<div class="min-h-[70vh] flex items-center justify-center py-8">
-	<div class="w-full max-w-lg bg-white rounded-lg shadow dark:bg-gray-800 p-6">
-		<div class="text-center mb-6">
-			<h2 class="text-2xl font-bold text-gray-900 dark:text-white">Crear cuenta</h2>
-			<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ school.name }}</p>
-		</div>
-
+<section class="al-acceso">
+	<div>
+		<header>
+			<h1>Crear cuenta</h1>
+			<p>{{ school.name }}</p>
+		</header>
 		{% if errors|length > 0 %}
-			<div class="flex items-start p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-700 dark:text-red-400" role="alert">
-				<ul class="list-disc list-inside space-y-1">
-					{% for error in errors %}
-						<li>{{ error }}</li>
-					{% endfor %}
-				</ul>
+			<div class="al-error" role="alert">
+				<ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
 			</div>
 		{% endif %}
-
-		<form method="post" class="space-y-4">
+		<form method="post">
 			<div>
-				<label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Nombre completo *</label>
-				<input type="text" name="fullName" required
-					class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-					value="{{ app.request.request.get('fullName') }}"
-					placeholder="Juan Pérez González">
+				<label for="fullName">Nombre completo</label>
+				<input type="text" id="fullName" name="fullName" value="{{ app.request.request.get('fullName') }}" placeholder="Juan Pérez González" required>
 			</div>
-
 			<div>
-				<div class="flex justify-between mb-1">
-					<label class="text-sm font-medium text-gray-900 dark:text-white">RUT *</label>
-					<span class="text-xs text-gray-500 dark:text-gray-400">Formato: 12345678-9</span>
-				</div>
-				<input type="text" name="rut" required
-					class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-					value="{{ app.request.request.get('rut') }}"
-					placeholder="12345678-9">
+				<label for="rut">RUT</label>
+				<input type="text" id="rut" name="rut" value="{{ app.request.request.get('rut') }}" placeholder="12345678-9" required>
 			</div>
-
 			<div>
-				<div class="flex justify-between mb-1">
-					<label class="text-sm font-medium text-gray-900 dark:text-white">Email</label>
-					<span class="text-xs text-gray-500 dark:text-gray-400">Opcional</span>
-				</div>
-				<input type="email" name="email"
-					class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-					value="{{ app.request.request.get('email') }}"
-					placeholder="juan@colegio.cl">
+				<label for="email">Email (opcional)</label>
+				<input type="email" id="email" name="email" value="{{ app.request.request.get('email') }}" placeholder="juan@colegio.cl">
 			</div>
-
 			<div>
-				<label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Grado *</label>
-				<select name="grade" required
-					class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+				<label for="grade">Grado</label>
+				<select id="grade" name="grade" required>
 					<option value="">Selecciona tu grado</option>
-					<option value="3M" {% if app.request.request.get('grade') == '3M' %}selected{% endif %}>3° Medio</option>
-					<option value="4M" {% if app.request.request.get('grade') == '4M' %}selected{% endif %}>4° Medio</option>
+					<option value="3M" {{ app.request.request.get('grade') == '3M' ? 'selected' }}>3° Medio</option>
+					<option value="4M" {{ app.request.request.get('grade') == '4M' ? 'selected' }}>4° Medio</option>
 				</select>
 			</div>
-
 			<div>
-				<label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Contraseña *</label>
-				<input type="password" name="password" required
-					class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-					placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+				<label for="password">Contraseña</label>
+				<input type="password" id="password" name="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" required>
 			</div>
-
 			<div>
-				<label class="block mb-1 text-sm font-medium text-gray-900 dark:text-white">Confirmar contraseña *</label>
-				<input type="password" name="confirmPassword" required
-					class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-					placeholder="Repite tu contraseña" autocomplete="new-password">
+				<label for="confirmPassword">Confirmar contraseña</label>
+				<input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" required>
 			</div>
-
-			<button type="submit"
-				class="w-full text-white bg-blue-700 hover:bg-blue-800 font-medium rounded-lg text-sm px-5 py-2.5 dark:bg-blue-600 dark:hover:bg-blue-700">
-				Crear cuenta
-			</button>
+			<button type="submit" class="al-boton">Crear cuenta</button>
 		</form>
-
-		<div class="flex items-center my-4">
-			<div class="flex-1 border-t border-gray-200 dark:border-gray-700"></div>
-			<span class="px-3 text-xs text-gray-400 dark:text-gray-500">¿Ya tienes cuenta?</span>
-			<div class="flex-1 border-t border-gray-200 dark:border-gray-700"></div>
+		<div class="al-otro">
+			<a href="{{ path('app_login') }}">Ya tengo cuenta</a>
 		</div>
-		<a href="{{ path('app_login') }}"
-			class="block text-center text-gray-900 bg-white border border-gray-300 hover:bg-gray-100 font-medium rounded-lg text-sm px-5 py-2.5 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600">
-			Iniciar sesión
-		</a>
 	</div>
-</div>
+</section>
 {% endblock %}

@@ -2,105 +2,74 @@
 {% block title %}Mis Cursos — ElectivoIA{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-6">
-	<div>
-		<h1 class="text-2xl font-bold text-gray-900 dark:text-white">Mis Cursos</h1>
-	</div>
-	<a href="{{ path('teacher_course_new') }}"
-		class="text-white bg-blue-700 hover:bg-blue-800 font-medium rounded-lg text-sm px-4 py-2 flex items-center gap-2 dark:bg-blue-600 dark:hover:bg-blue-700">
-		<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-		Nuevo curso
-	</a>
+<div class="al-titulo">
+	<h1>Mis cursos</h1>
+	<a href="{{ path('teacher_course_new') }}" class="al-boton">Nuevo curso</a>
 </div>
 
-<form method="GET" class="mb-6 flex flex-wrap gap-3">
-	<select name="category" onchange="this.form.submit()"
-		class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-		<option value="">Todas las categorías</option>
-		{% for cat in allCategories %}
-			<option value="{{ cat.id }}" {% if cat.id == selectedCategory %}selected{% endif %}>{{ cat.name }}</option>
-		{% endfor %}
-	</select>
-	<div class="flex flex-1 gap-0">
-		<input type="text" name="q" value="{{ searchQuery }}" placeholder="Buscar curso…"
-			class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-l-lg focus:ring-blue-500 focus:border-blue-500 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-		<button type="submit"
-			class="text-white bg-gray-700 hover:bg-gray-800 rounded-r-lg text-sm px-4 py-2.5 dark:bg-gray-600 dark:hover:bg-gray-500">
-			Buscar
-		</button>
-	</div>
-</form>
+<div class="al-filtros">
+	<form method="GET" class="al-selector">
+		<select name="category" aria-label="Categoría" onchange="this.form.submit()">
+			<option value="">Todas las categorías</option>
+			{% for cat in allCategories %}
+				<option value="{{ cat.id }}" {{ cat.id == selectedCategory ? 'selected' }}>{{ cat.name }}</option>
+			{% endfor %}
+		</select>
+		{% if searchQuery %}<input type="hidden" name="q" value="{{ searchQuery }}">{% endif %}
+	</form>
+	<form method="GET" class="al-buscar">
+		{% if selectedCategory %}<input type="hidden" name="category" value="{{ selectedCategory }}">{% endif %}
+		<input type="search" name="q" value="{{ searchQuery }}" placeholder="Buscar curso…" aria-label="Buscar curso">
+		<button type="submit">Buscar</button>
+	</form>
+</div>
 
 {% if courses|length == 0 %}
-	<div class="text-center py-16 text-gray-500 dark:text-gray-400">
-		<p>No tienes cursos aún.</p>
-		<a href="{{ path('teacher_course_new') }}"
-			class="mt-4 inline-block text-white bg-blue-700 hover:bg-blue-800 font-medium rounded-lg text-sm px-5 py-2.5 dark:bg-blue-600 dark:hover:bg-blue-700">
-			Crear mi primer curso
-		</a>
+	<div class="al-tarjeta al-vacio">
+		<p class="mb-4">No tienes cursos aún.</p>
+		<a href="{{ path('teacher_course_new') }}" class="al-boton">Crear mi primer curso</a>
 	</div>
 {% else %}
-	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+	<div class="al-grilla">
 		{% for course in courses %}
 			{% set img = course.category ? category_image_map[course.category.name]|default('01') : '01' %}
-			<div class="bg-white border border-gray-200 rounded-lg shadow hover:shadow-md transition-shadow dark:bg-gray-800 dark:border-gray-700 {{ not course.isActive ? 'opacity-70' : '' }}">
-				<div class="relative">
-					<img src="{{ asset('build/images/course/' ~ img ~ '.png') }}" alt="{{ course.name }}" class="rounded-t-lg w-full h-36 object-cover">
-					{% if not course.isActive %}
-						<div class="absolute inset-0 bg-black/40 rounded-t-lg flex items-center justify-center">
-							<span class="bg-red-100 text-red-700 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-red-900 dark:text-red-300">Inactivo</span>
-						</div>
-					{% endif %}
+			{% set taken = enrollmentsByCourse[course.id]|length %}
+			<article class="al-curso{{ not course.isActive ? ' es-inactivo' }}" style="animation-delay: {{ min(loop.index0, 8) * 60 }}ms">
+				<div class="al-foto">
+					<img src="{{ asset('build/images/course/' ~ img ~ '.png') }}" alt="">
+					{% if course.category %}<span>{{ course.category.area }}</span>{% endif %}
 				</div>
-				<div class="p-4">
-					<div class="flex gap-1 flex-wrap mb-2">
-						{% if course.category %}
-							<span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">{{ course.category.area }}</span>
-							<span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">{{ course.category.name }}</span>
-						{% else %}
-							<span class="bg-gray-100 text-gray-500 text-xs px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">Sin categoría</span>
-						{% endif %}
+				<div class="al-cuerpo">
+					<h3>{{ course.name }}</h3>
+					<p class="al-meta">{{ course.category ? course.category.name : 'Sin categoría' }}{% if course.schedule %} · {{ course.schedule }}{% endif %}</p>
+					<p class="al-meta line-clamp-2">{{ course.description|default('Sin descripción.') }}</p>
+					<div class="mt-auto">
+						<p class="al-meta">
+							{{ taken }} / {{ course.maxCapacity }} alumnos
+							{% if course.enrollmentDeadline %}· Cierre: {{ course.enrollmentDeadline|chile_date('d/m/Y') }}{% endif %}
+							{% if not course.isActive %}· <strong>Inactivo</strong>{% endif %}
+						</p>
+						<div class="al-barra"><i style="width: {{ course.maxCapacity ? min(100, taken * 100 / course.maxCapacity)|round : 0 }}%"></i></div>
 					</div>
-					<h3 class="font-bold text-sm text-gray-900 dark:text-white leading-tight mb-1">{{ course.name }}</h3>
-					<p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-2">{{ course.description|default('Sin descripción.') }}</p>
-					{% if course.schedule %}
-						<p class="text-xs text-gray-500 dark:text-gray-400 mb-1">🕐 {{ course.schedule }}</p>
-					{% endif %}
-					<p class="text-xs text-gray-600 dark:text-gray-300 mb-3">
-						{{ enrollmentsByCourse[course.id]|length }} / {{ course.maxCapacity }} alumnos
-						{% if course.enrollmentDeadline %}· Cierre: {{ course.enrollmentDeadline|chile_date('d/m/Y') }}{% endif %}
-					</p>
 					<div class="flex gap-2 items-center">
-						<a href="{{ path('teacher_course_students', {id: course.id}) }}"
-							class="flex-1 text-center text-white bg-blue-700 hover:bg-blue-800 text-xs font-medium rounded-lg py-2 dark:bg-blue-600 dark:hover:bg-blue-700">
-							Pasar lista
-						</a>
+						<a href="{{ path('teacher_course_students', {id: course.id}) }}" class="al-accion text-center">Pasar lista</a>
 						<div class="relative" data-controller="dropdown">
-							<button type="button" data-action="click->dropdown#toggle"
-								class="p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
-								<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/></svg>
-							</button>
-							<div data-dropdown-target="menu"
-								class="hidden absolute right-0 mt-1 w-36 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-10 text-xs overflow-hidden">
-								<a href="{{ path('teacher_report', {id: course.id}) }}"
-									class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600">Reporte</a>
-								<a href="{{ path('teacher_course_edit', {id: course.id}) }}"
-									class="block px-3 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600">Editar</a>
+							<button type="button" data-action="click->dropdown#toggle" class="al-mas" aria-label="Más acciones">⋮</button>
+							<div data-dropdown-target="menu" class="hidden al-desplegable">
+								<a href="{{ path('teacher_report', {id: course.id}) }}">Reporte</a>
+								<a href="{{ path('teacher_course_edit', {id: course.id}) }}">Editar</a>
 								<form method="post" action="{{ path('teacher_course_toggle_active', {id: course.id}) }}"
 									data-controller="confirm"
 									data-confirm-message-value="{{ course.isActive ? 'Desactivar' : 'Activar' }} '{{ course.name }}'?"
 									data-action="submit->confirm#confirm">
 									<input type="hidden" name="_token" value="{{ csrf_token('toggle_course_' ~ course.id) }}">
-									<button type="submit"
-										class="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-600 {{ course.isActive ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400' }}">
-										{{ course.isActive ? 'Desactivar' : 'Activar' }}
-									</button>
+									<button type="submit">{{ course.isActive ? 'Desactivar' : 'Activar' }}</button>
 								</form>
 							</div>
 						</div>
 					</div>
 				</div>
-			</div>
+			</article>
 		{% endfor %}
 	</div>
 {% endif %}

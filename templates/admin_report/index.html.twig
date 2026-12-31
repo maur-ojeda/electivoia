@@ -89,15 +89,15 @@ labels: {{ course_labels | raw }},
 datasets: [{
 label: 'Inscripciones',
 data: {{ enrollment_data | raw }},
-backgroundColor: 'rgba(54,162,235,0.6)',
-borderColor: 'rgba(54,162,235,1)',
+backgroundColor: '#5a41d8',
+borderColor: '#5a41d8',
 borderWidth: 1
 },{
 label: 'Cupo Máximo',
 data: {{ capacity_data | raw }},
 type: 'line',
 fill: false,
-borderColor: 'rgba(255,99,132,1)',
+borderColor: '#c2492a',
 tension: 0.1,
 yAxisID: 'y1'
 }]
@@ -118,7 +118,7 @@ type: 'pie',
 data: {
 labels: {{ category_labels | raw }},
 datasets: [{ data: {{ category_data | raw }},
-backgroundColor: ['#FF6384','#36A2EB','#FFCE56','#4BC0C0','#9966FF','#FF9F40','#FF6384'] }]
+backgroundColor: ['#5a41d8','#2f9e6e','#e0a030','#c2492a','#a48fff','#3a86b8','#6d697a'] }]
 },
 options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
 });
@@ -129,7 +129,7 @@ type: 'bar',
 data: {
 labels: {{ teacher_names | raw }},
 datasets: [{ label: 'Cursos Asignados', data: {{ teacher_courses | raw }},
-backgroundColor: 'rgba(75,192,192,0.6)', borderColor: 'rgba(75,192,192,1)', borderWidth: 1 }]
+backgroundColor: '#a48fff', borderColor: '#5a41d8', borderWidth: 1 }]
 },
 options: {
 indexAxis: 'y',

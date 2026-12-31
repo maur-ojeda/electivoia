@@ -1,0 +1,41 @@
+<div data-controller="onboarding" data-action="intereses:editar@window->onboarding#edit"
+	data-onboarding-key-value="electivoia-bienvenida-{{ app.user.id }}"
+	data-onboarding-welcome-value="{{ needsInterests ? 'true' : 'false' }}"
+	data-onboarding-editing-value="{{ editInterests ? 'true' : 'false' }}">
+	{% if needsInterests %}
+		<div class="al-perfil-aviso">
+			<p><strong>Haz que los cursos se ajusten a ti.</strong> Cuéntanos qué te gusta y te mostramos primero lo que va contigo.</p>
+			<button type="button" class="al-preguntar" data-action="onboarding#open">Configurar mis intereses</button>
+		</div>
+	{% endif %}
+
+	<dialog class="al-bienvenida" data-onboarding-target="dialog" data-action="close->onboarding#remember" aria-labelledby="bienvenida-titulo">
+		<form method="post" action="{{ path('student_profile') }}">
+			<section data-onboarding-target="step">
+				<h2 id="bienvenida-titulo">Hola, {{ app.user.fullName|split(' ')|first }}. Así funciona.</h2>
+				<ol>
+					<li><strong>Elige antes del cierre.</strong> Inscríbete y cambia de electivo mientras el plazo esté abierto.</li>
+					<li><strong>Mira los cupos.</strong> Si un curso está lleno, el cupo se asigna por promedio: alguien con mejor promedio puede desplazarte, y te avisamos.</li>
+					<li><strong>Pide ayuda.</strong> El asistente te sugiere cursos según lo que le cuentes.</li>
+				</ol>
+				<div class="al-pasos">
+					<button type="button" class="al-luego" data-action="onboarding#later">Ahora no</button>
+					<button type="button" class="al-preguntar" data-action="onboarding#next" autofocus>Elegir mis intereses</button>
+				</div>
+			</section>
+			<section data-onboarding-target="step" hidden>
+				<h2>¿Qué te interesa?</h2>
+				<p>Marca las áreas que te gustan. Puedes cambiarlas cuando quieras.</p>
+				<div class="al-areas">
+					{% for category in ['Filosofía', 'Historia, geografía y ciencias sociales', 'Lengua y literatura', 'Matemática', 'Ciencias', 'Artes', 'Educación física y salud'] %}
+						<label><input type="checkbox" name="interests[{{ category }}]" value="5" data-action="onboarding#choose" {{ (interests[category] ?? 0) > 0 ? 'checked' }}><span>{{ category }}</span></label>
+					{% endfor %}
+				</div>
+				<div class="al-pasos">
+					<button type="button" class="al-luego" data-action="onboarding#later">Cancelar</button>
+					<button type="submit" class="al-preguntar" data-onboarding-target="save" {{ interests|filter(level => level > 0) is empty ? 'disabled' }}>Guardar y ver mis cursos</button>
+				</div>
+			</section>
+		</form>
+	</dialog>
+</div>

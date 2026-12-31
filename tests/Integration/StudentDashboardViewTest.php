@@ -85,7 +85,7 @@ class StudentDashboardViewTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $crawler = $this->client->getCrawler();
-        $content = $crawler->filter('div[class*="lg:ml-64"]');
+        $content = $crawler->filter('#contenido');
         $this->assertGreaterThan(0, $content->count());
         $contentBody = $content->text();
 
@@ -112,7 +112,7 @@ class StudentDashboardViewTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $crawler = $this->client->getCrawler();
-        $content = $crawler->filter('div[class*="lg:ml-64"]');
+        $content = $crawler->filter('#contenido');
         $this->assertGreaterThan(0, $content->count());
 
         $exploreLinks = $content->filter('a[href="/student/courses"]');

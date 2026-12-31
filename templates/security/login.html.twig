@@ -3,69 +3,33 @@
 {% block title %}Iniciar Sesión — ElectivoIA{% endblock %}
 
 {% block content %}
-<section class="bg-gray-50 dark:bg-gray-900 min-h-screen flex items-center justify-center">
-	<div class="w-full max-w-md p-6">
-		<div class="bg-white rounded-lg shadow dark:bg-gray-800 dark:border dark:border-gray-700 p-8 space-y-6">
-			<h1 class="text-2xl font-bold text-gray-900 dark:text-white text-center">ElectivoIA</h1>
-			<p class="text-center text-sm text-gray-500 dark:text-gray-400">Sistema de Inscripciones de Cursos Electivos</p>
+<section class="al-acceso">
+	<div>
+		<header>
+			<h1>ElectivoIA</h1>
+			<p>Elige tus electivos antes de que cierre el plazo.</p>
+		</header>
 
-			{% if error %}
-				<div class="flex items-center p-4 text-sm text-red-800 border border-red-300 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400 dark:border-red-800" role="alert">
-					<svg class="shrink-0 inline w-4 h-4 mr-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-					{{ error.messageKey|trans(error.messageData, 'security') }}
-				</div>
-			{% endif %}
+		{% if error %}
+			<div class="al-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+		{% endif %}
 
-			<form method="post" class="space-y-5">
-				<div>
-					<label for="username" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">RUT</label>
-					<input
-						type="text"
-						name="_username"
-						id="username"
-						class="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
-						placeholder="12345678-9"
-						value="{{ last_username }}"
-						required
-						autofocus
-					>
-				</div>
-
-				<div>
-					<label for="password" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Contraseña</label>
-					<input
-						type="password"
-						name="_password"
-						id="password"
-						class="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
-						placeholder="••••••"
-						autocomplete="current-password"
-						required
-					>
-					<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Primeros 6 dígitos de tu RUT</p>
-				</div>
-
-				<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-
-				<button type="submit"
-					class="w-full text-white bg-primary-600 hover:bg-primary-700 focus:ring-4 focus:outline-none focus:ring-primary-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">
-					Ingresar
-				</button>
-			</form>
-
-			<div class="flex items-center my-2">
-				<div class="flex-1 border-t border-gray-200 dark:border-gray-700"></div>
-				<span class="px-3 text-xs text-gray-400 dark:text-gray-500">o</span>
-				<div class="flex-1 border-t border-gray-200 dark:border-gray-700"></div>
+		<form method="post">
+			<div>
+				<label for="username">RUT</label>
+				<input type="text" name="_username" id="username" placeholder="12345678-9" value="{{ last_username }}" required autofocus>
 			</div>
+			<div>
+				<label for="password">Contraseña</label>
+				<input type="password" name="_password" id="password" autocomplete="current-password" required>
+				<p class="al-ayuda">En tu primer ingreso, usa la clave que te entregó el colegio.</p>
+			</div>
+			<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+			<button type="submit" class="al-boton">Ingresar</button>
+		</form>
 
-			<a href="{{ path('magic_login') }}"
-				class="w-full flex items-center justify-center gap-2 text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 font-medium rounded-lg text-sm px-5 py-2.5 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600">
-				<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-				</svg>
-				Acceso sin contraseña
-			</a>
+		<div class="al-otro">
+			<a href="{{ path('magic_login') }}" class="al-boton al-boton-suave">Acceso sin contraseña</a>
 		</div>
 	</div>
 </section>

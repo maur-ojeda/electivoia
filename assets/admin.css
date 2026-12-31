@@ -1,0 +1,33 @@
+/* EasyAdmin con la paleta y las letras de la aplicación (assets/ui.css). La estructura no cambia. */
+body {
+    --al-lienzo: #efeef3; --al-carta: #fff; --al-tinta: #17151d; --al-suave: #6d697a; --al-violeta: #5a41d8; --al-lila: #d3c8f6;
+    --font-family-base: 'Instrument Sans Variable', system-ui, sans-serif;
+    --body-bg: var(--al-lienzo); --content-bg: var(--al-lienzo); --body-color: var(--al-tinta);
+    --color-primary: var(--al-violeta); --link-color: var(--al-violeta);
+    --border-radius-sm: 10px; --border-radius: 14px; --border-radius-lg: 22px;
+    --sidebar-bg: #17151d; --sidebar-border-color: transparent; --sidebar-logo-color: #fff;
+    --sidebar-menu-color: #e6e3ee; --sidebar-menu-icon-color: #a7a3b6; --sidebar-menu-header-color: #8f8b9e;
+    --sidebar-menu-active-item-bg: var(--al-lila); --sidebar-menu-active-item-color: #17151d;
+    --button-primary-bg: var(--al-tinta); --button-primary-color: var(--al-carta); --button-primary-border-color: transparent; --button-primary-icon-color: var(--al-carta);
+    --button-primary-hover-bg: var(--al-violeta); --button-primary-hover-color: #fff; --button-primary-hover-border-color: transparent;
+    --button-primary-active-bg: var(--al-violeta); --button-primary-active-color: #fff; --button-primary-active-border-color: transparent;
+    font-family: var(--font-family-base);
+}
+/* El tema oscuro de EasyAdmin usa un selector más específico que `body`: hay que repetir los fondos. */
+body.ea-dark-scheme {
+    --al-lienzo: #121118; --al-carta: #1e1c27; --al-tinta: #f2f0f7; --al-suave: #a7a3b6; --al-violeta: #a48fff;
+    --body-bg: var(--al-lienzo); --content-bg: var(--al-lienzo); --body-color: var(--al-tinta);
+    --sidebar-bg: #17161f; --sidebar-menu-active-item-bg: var(--al-lila); --sidebar-menu-active-item-color: #17151d;
+    --color-primary: var(--al-violeta); --link-color: var(--al-violeta);
+    --button-primary-bg: var(--al-tinta); --button-primary-color: #17151d; --button-primary-border-color: transparent; --button-primary-icon-color: #17151d;
+    --button-primary-hover-bg: var(--al-lila); --button-primary-hover-color: #17151d; --button-primary-hover-border-color: transparent;
+}
+body.ea-dark-scheme :is(.wrapper, .main-content, .content-top) { background: var(--al-lienzo); }
+h1, h2, .logo, .content-header-title { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; }
+.content-header-title h1 { font-size: 30px; font-weight: 800; }
+.sidebar .menu-item.active .menu-item-contents, .sidebar .menu-item.active i { color: #17151d; }
+.sidebar .menu-item-contents { border-radius: 99px; }
+.table.datagrid { background: var(--al-carta); border-radius: 22px; overflow: hidden; }
+.table.datagrid :is(th, td) { background: var(--al-carta); }
+.btn { border-radius: 99px; }
+.form-control, .form-select, .ts-control { border-radius: 14px; }
