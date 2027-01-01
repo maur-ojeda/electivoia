@@ -45,7 +45,7 @@ class RedundantSubtitlesTest extends WebTestCase
         foreach (['/teacher/courses', '/teacher/courses/new'] as $path) {
             $this->client->request('GET', $path);
             $this->assertResponseIsSuccessful($path);
-            $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+            $content = $this->client->getCrawler()->filter('#contenido');
             $this->assertGreaterThan(0, $content->count());
             $this->assertStringNotContainsString('Test Docente X3', $content->text(), "{$path} must not repeat the teacher name under the heading.");
         }
@@ -58,7 +58,7 @@ class RedundantSubtitlesTest extends WebTestCase
 
         $this->client->request('GET', '/super-admin');
         $this->assertResponseIsSuccessful();
-        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $content = $this->client->getCrawler()->filter('#contenido');
 
         $this->assertStringNotContainsString('Gestión global de colegios en la plataforma', $content->text());
     }
@@ -72,7 +72,7 @@ class RedundantSubtitlesTest extends WebTestCase
 
         $this->client->request('GET', '/student/attendance');
         $this->assertResponseIsSuccessful();
-        $content = $this->client->getCrawler()->filter('div[class*="lg:ml-64"]');
+        $content = $this->client->getCrawler()->filter('#contenido');
 
         $this->assertStringNotContainsString('Resumen de asistencia por curso inscrito.', $content->text());
     }

@@ -151,7 +151,7 @@ test('E1 · estudiante sin inscripciones', async ({ page }) => {
   await snapBoth(page, 'e1', 'asistencia');
 
   // Mi perfil de intereses
-  await page.goto('/student/profile');
+  await page.goto('/student/courses?intereses=1');
   await page.waitForLoadState('networkidle');
   await snapBoth(page, 'e1', 'perfil-intereses');
 });

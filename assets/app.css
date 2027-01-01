@@ -1,5 +1,10 @@
 @import "tailwindcss";
-@import "flowbite";
+/* The plugin, not the package CSS: that one is a second compiled Tailwind that overrides ours. */
+@plugin "flowbite/plugin";
+@source "../node_modules/flowbite";
+
+/* Dark utilities follow the toggle in the header, not only the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "daisyui";
 
 @theme {

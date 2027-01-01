@@ -37,8 +37,8 @@
 			<thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
 				<tr>
 					<th class="px-4 py-3">Colegio</th>
-					<th class="px-4 py-3">Plan</th>
-					<th class="px-4 py-3">Usuarios</th>
+					<th class="hidden md:table-cell px-4 py-3">Plan</th>
+					<th class="hidden md:table-cell px-4 py-3">Usuarios</th>
 					<th class="px-4 py-3">Estado</th>
 					<th class="px-4 py-3">Acciones</th>
 				</tr>
@@ -50,8 +50,9 @@
 						<td class="px-4 py-3">
 							<p class="font-medium text-gray-900 dark:text-white">{{ school.name }}</p>
 							<p class="text-xs text-gray-400 dark:text-gray-500">{{ school.slug }}{% if school.rbd %} · RBD {{ school.rbd }}{% endif %}</p>
+							<p class="md:hidden mt-1 text-xs">Plan {{ school.plan }} · {{ row.users }} usuarios</p>
 						</td>
-						<td class="px-4 py-3">
+						<td class="hidden md:table-cell px-4 py-3">
 							{% if school.plan == 'premium' %}
 								<span class="bg-purple-100 text-purple-700 text-xs font-medium px-2 py-0.5 rounded dark:bg-purple-900 dark:text-purple-300">{{ school.plan }}</span>
 							{% elseif school.plan == 'basic' %}
@@ -60,7 +61,7 @@
 								<span class="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded dark:bg-gray-700 dark:text-gray-400">{{ school.plan }}</span>
 							{% endif %}
 						</td>
-						<td class="px-4 py-3">{{ row.users }}</td>
+						<td class="hidden md:table-cell px-4 py-3">{{ row.users }}</td>
 						<td class="px-4 py-3">
 							{% if school.active %}
 								<span class="bg-green-100 text-green-700 text-xs font-medium px-2 py-0.5 rounded dark:bg-green-900 dark:text-green-300">Activo</span>
@@ -71,7 +72,8 @@
 								<span class="ml-1 text-xs text-green-600 dark:text-green-400">· Inscripciones abiertas</span>
 							{% endif %}
 						</td>
-						<td class="px-4 py-3 flex items-center gap-3">
+						<td class="px-4 py-3">
+							<div class="flex flex-col items-start gap-3 md:flex-row md:items-center">
 							<a href="{{ path('super_admin_school_edit', {id: school.id}) }}"
 								class="text-blue-600 hover:underline text-xs dark:text-blue-400">Editar</a>
 							<form method="post" action="{{ path('super_admin_school_toggle', {id: school.id}) }}" class="inline"
@@ -84,6 +86,7 @@
 									{{ school.active ? 'Suspender' : 'Activar' }}
 								</button>
 							</form>
+							</div>
 						</td>
 					</tr>
 				{% endfor %}

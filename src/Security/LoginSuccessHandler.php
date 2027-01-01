@@ -27,33 +27,8 @@ class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
      */
     public function onAuthenticationSuccess(Request $request, TokenInterface $token): ?Response
     {
-        /** @var \App\Entity\User $user */
-        $user = $token->getUser();
-        $roles = $user->getRoles();
-
-        $targetUrl = '/'; // Ruta por defecto si no se encuentra ningún rol específico
-
-        // 1. Prioridad: ROLE_SUPER_ADMIN
-        if (in_array('ROLE_SUPER_ADMIN', $roles, true)) {
-            $targetUrl = $this->router->generate('super_admin_dashboard');
-
-        // 2. Prioridad: ROLE_ADMIN
-        } elseif (in_array('ROLE_ADMIN', $roles, true)) {
-            // Asegúrate de que esta ruta exista en tu archivo config/routes.yaml
-            $targetUrl = $this->router->generate('admin');
-
-        // 3. Prioridad: ROLE_TEACHER
-        } elseif (in_array('ROLE_TEACHER', $roles, true)) {
-            $targetUrl = $this->router->generate('teacher_courses');
-
-        // 4. Prioridad: ROLE_STUDENT
-        } elseif (in_array('ROLE_STUDENT', $roles, true)) {
-            $targetUrl = $this->router->generate('student_courses');
-
-        // 5. Prioridad: ROLE_GUARDIAN
-        } elseif (in_array('ROLE_GUARDIAN', $roles, true)) {
-            $targetUrl = $this->router->generate('guardian_dashboard');
-        }
+        $home = HomeRoute::for($token->getUser());
+        $targetUrl = null === $home ? '/' : $this->router->generate($home);
 
         // Redirigir a la URL determinada
         return new RedirectResponse($targetUrl);

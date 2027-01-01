@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Security\HomeRoute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -9,9 +10,22 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class SecurityController extends AbstractController
 {
+    #[Route(path: '/', name: 'app_home')]
+    public function home(): Response
+    {
+        $user = $this->getUser();
+
+        return $this->redirectToRoute($user ? HomeRoute::for($user) ?? 'app_login' : 'app_login');
+    }
+
     #[Route(path: '/login', name: 'app_login')]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
+        $user = $this->getUser();
+        if ($user && null !== $home = HomeRoute::for($user)) {
+            return $this->redirectToRoute($home);
+        }
+
         // get the login error if there is one
         $error = $authenticationUtils->getLastAuthenticationError();
 

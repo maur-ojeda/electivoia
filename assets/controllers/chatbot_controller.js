@@ -11,6 +11,19 @@ export default class extends Controller {
         }
     }
 
+    // Opens the assistant from the catalog, optionally with a starting question.
+    ask(event) {
+        this.widgetTarget.classList.remove('hidden');
+        if (event.params.question) {
+            this.inputTarget.value = event.params.question;
+        }
+        (this.consentTarget.checked ? this.inputTarget : this.consentTarget).focus();
+    }
+
+    editInterests() {
+        window.dispatchEvent(new CustomEvent('intereses:editar'));
+    }
+
     acceptConsent() {
         const accepted = this.consentTarget.checked;
         this.inputTarget.disabled = !accepted;
@@ -96,5 +109,6 @@ export default class extends Controller {
 
     setLoading(loading) {
         this.inputTarget.disabled = loading;
+        this.widgetTarget.classList.toggle('al-pensando', loading);
     }
 }
