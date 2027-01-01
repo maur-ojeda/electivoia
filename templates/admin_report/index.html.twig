@@ -81,6 +81,16 @@
 	{{ parent() }}
 	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 	<script>
+// The theme class is set after this block and can change later: follow it.
+const paintCharts = () => {
+const dark = document.documentElement.classList.contains('dark');
+Chart.defaults.color = dark ? '#c7c3d4' : '#55515f';
+Chart.defaults.borderColor = dark ? '#ffffff22' : '#0000001a';
+Object.values(Chart.instances).forEach((chart) => chart.update('none'));
+};
+new MutationObserver(paintCharts).observe(document.documentElement, { attributeFilter: ['class'] });
+paintCharts();
+
 const ctx1 = document.getElementById('courseChart').getContext('2d');
 new Chart(ctx1, {
 type: 'bar',

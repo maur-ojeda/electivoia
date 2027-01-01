@@ -52,10 +52,11 @@
 						<div class="al-barra"><i style="width: {{ course.maxCapacity ? min(100, taken * 100 / course.maxCapacity)|round : 0 }}%"></i></div>
 					</div>
 					<div class="flex gap-2 items-center">
-						<a href="{{ path('teacher_course_students', {id: course.id}) }}" class="al-accion text-center">Pasar lista</a>
+						<a href="{{ path('teacher_attendance', {id: course.id}) }}" class="al-accion text-center">Pasar lista</a>
 						<div class="relative" data-controller="dropdown">
 							<button type="button" data-action="click->dropdown#toggle" class="al-mas" aria-label="Más acciones">⋮</button>
 							<div data-dropdown-target="menu" class="hidden al-desplegable">
+								<a href="{{ path('teacher_course_students', {id: course.id}) }}">Alumnos</a>
 								<a href="{{ path('teacher_report', {id: course.id}) }}">Reporte</a>
 								<a href="{{ path('teacher_course_edit', {id: course.id}) }}">Editar</a>
 								<form method="post" action="{{ path('teacher_course_toggle_active', {id: course.id}) }}"

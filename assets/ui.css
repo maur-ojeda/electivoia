@@ -75,7 +75,7 @@ html.dark .ui {
 .al-vacio { text-align: center; padding: 64px 16px; color: var(--al-suave); }
 
 .al-chat { position: fixed; right: 20px; bottom: 20px; z-index: 50; }
-.al-chat-boton { display: flex; align-items: center; gap: 8px; background: var(--al-violeta); color: #fff; border-radius: 99px; padding: 14px 20px; font-weight: 700; box-shadow: 0 12px 26px -10px #5a41d8; cursor: pointer; }
+.al-chat-boton { display: flex; align-items: center; gap: 8px; background: var(--al-violeta); color: #fff; border-radius: 99px; padding: 14px; font-weight: 700; box-shadow: 0 12px 26px -10px #5a41d8; cursor: pointer; }
 .al-chat-panel { position: absolute; right: 0; bottom: 62px; width: min(380px, calc(100vw - 40px)); background: var(--al-carta); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px -20px #17151d99; animation: al-entra .3s both; }
 .al-chat-panel .chat-bubble { border-radius: 16px; background: var(--al-lienzo); color: var(--al-tinta); max-width: 88%; }
 .al-chat-panel .chat-end .chat-bubble { background: var(--al-violeta); color: #fff; }
@@ -125,12 +125,14 @@ html.dark .ui {
     .al-contenido { margin-left: 0; padding-bottom: 96px; }
     .al-menu { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; flex-direction: row; justify-content: space-around; padding: 6px; }
     .al-menu a { flex: 1; padding: 7px 0; }
+    /* Con ocho opciones (superadmin) no caben: se desliza y la última visible queda cortada como pista. */
+    .al-menu:has(a:nth-child(8)) { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+    .al-menu:has(a:nth-child(8)) a { flex: 0 0 62px; }
     .al-cabecera { grid-template-columns: 1fr; }
     .al-asistente h2 { font-size: 28px; }
     .al-buscar { margin-left: 0; width: 100%; }
     .al-buscar input { flex: 1; width: auto; min-width: 0; }
     .al-chat { right: 14px; bottom: 92px; }
-    .al-chat-boton span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -197,3 +199,9 @@ html.dark .ui {
 .ui #contenido :is(.text-blue-600, .text-blue-700) { color: var(--al-violeta); }
 .ui #contenido .bg-blue-50 { background: color-mix(in srgb, var(--al-violeta) 10%, var(--al-carta)); border-color: transparent; }
 html.dark .ui #contenido .dark\:bg-gray-700:not(input, select, textarea) { background-color: var(--al-lienzo); }
+/* Los grises y colores de las utilidades no llegan a 4,5:1 sobre el lienzo claro. */
+html:not(.dark) .ui :is(.text-gray-400, .text-gray-500) { color: var(--al-suave); }
+html:not(.dark) .ui :is(.text-red-500, .text-red-600) { color: #b91c1c; }
+html:not(.dark) .ui .text-green-600 { color: #15803d; }
+html:not(.dark) .al-hero .al-meta { color: #4b4658; }
+html:not(.dark) .al-hero.al-urgente .al-meta { color: #fff; }

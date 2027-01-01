@@ -31,3 +31,7 @@ h1, h2, .logo, .content-header-title { font-family: 'Bricolage Grotesque Variabl
 .table.datagrid :is(th, td) { background: var(--al-carta); }
 .btn { border-radius: 99px; }
 .form-control, .form-select, .ts-control { border-radius: 14px; }
+.badge:is(.bg-danger, .bg-success) { color: #fff; }
+/* Un correo largo se parte en vez de ensanchar la tabla más que la pantalla. */
+.table.datagrid td.field-email a { overflow-wrap: anywhere; }
+.table.datagrid td[data-column="rut"] { white-space: nowrap; }
